@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { createServer } from "http";
 import { storage } from "./storage";
 import { AnalyticsService } from "./services/analyticsService";
 import { SlackService } from "./services/slackService";
@@ -11,7 +12,7 @@ import {
   insertMilestoneSchema,
   insertAlertConfigSchema,
   slackEventSchema 
-} from "@/shared/schema";
+} from "@shared/schema";
 
 const router = Router();
 const analyticsService = new AnalyticsService();
@@ -494,5 +495,12 @@ router.use((error: any, req: any, res: any, next: any) => {
     message: error.message,
   });
 });
+
+export function registerRoutes(app: any) {
+  app.use(router);
+  
+  // Return the HTTP server (needed for server/index.ts)
+  return createServer(app);
+}
 
 export default router;

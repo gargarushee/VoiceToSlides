@@ -1,5 +1,5 @@
 import { storage } from '../storage';
-import type { SlackEvent } from '@/shared/schema';
+import type { SlackEvent } from '@shared/schema';
 import OpenAI from 'openai';
 
 const openai = new OpenAI({

@@ -37,7 +37,7 @@ import {
   type WorkloadEntry,
   type CompanyConfig,
   type DailyAggregate
-} from "@/shared/schema";
+} from "@shared/schema";
 import { eq, desc, and, gte, lte, avg, count, sum } from "drizzle-orm";
 
 // Use DATABASE_URL if available (production), otherwise fallback to individual components
