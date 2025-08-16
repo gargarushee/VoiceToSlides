@@ -65,15 +65,15 @@
   
   /* Ensure select dropdowns have proper backgrounds and z-index */
   [data-radix-select-content] {
-    @apply z-[9999] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-xl backdrop-blur-sm;
+    @apply z-[9999] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-xl backdrop-blur-sm;
   }
   
   [data-radix-select-item] {
-    @apply bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 focus:bg-gray-100 dark:focus:bg-gray-800;
+    @apply bg-white dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 focus:bg-gray-100 dark:focus:bg-slate-800;
   }
   
   /* Fix any glassmorphism interference */
   .glass-effect [data-radix-select-content] {
-    @apply bg-white/95 dark:bg-gray-900/95 backdrop-blur-md;
+    @apply bg-white/95 dark:bg-slate-900/95 backdrop-blur-md;
   }
 }
