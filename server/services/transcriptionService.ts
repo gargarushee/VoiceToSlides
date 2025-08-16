@@ -17,8 +17,26 @@ export class TranscriptionService {
         throw new Error(`Audio file not found: ${filePath}`);
       }
 
+      // Validate file integrity
+      const fileStats = fs.statSync(filePath);
       console.log('Transcribing file:', filePath);
-      console.log('File size:', fs.statSync(filePath).size);
+      console.log('File size:', fileStats.size);
+
+      // Check for minimum file size (corrupted files are often 0 bytes or very small)
+      if (fileStats.size < 100) {
+        throw new Error('CORRUPTED_AUDIO_FILE');
+      }
+
+      // Attempt to read file to detect corruption
+      try {
+        const fileBuffer = fs.readFileSync(filePath);
+        if (fileBuffer.length === 0) {
+          throw new Error('CORRUPTED_AUDIO_FILE');
+        }
+      } catch (readError) {
+        console.error('File read error:', readError);
+        throw new Error('CORRUPTED_AUDIO_FILE');
+      }
 
       const transcription = await openai.audio.transcriptions.create({
         file: fs.createReadStream(filePath),
@@ -26,10 +44,27 @@ export class TranscriptionService {
         response_format: 'text',
       });
 
+      // Check if transcription is meaningful
+      const trimmedTranscription = transcription.trim();
+      if (!trimmedTranscription || trimmedTranscription.length < 5) {
+        throw new Error('CORRUPTED_AUDIO_FILE');
+      }
+
       console.log('Transcription completed successfully');
-      return transcription.trim();
-    } catch (error) {
+      return trimmedTranscription;
+    } catch (error: any) {
       console.error('Transcription error:', error);
+      
+      // Check for specific OpenAI error messages that indicate corrupted files
+      if (error.message?.includes('CORRUPTED_AUDIO_FILE') || 
+          error.message?.includes('invalid_file') ||
+          error.message?.includes('unsupported_file') ||
+          error.message?.includes('file_not_supported') ||
+          error.code === 'invalid_file_format' ||
+          (error.status >= 400 && error.status < 500 && error.message?.toLowerCase().includes('file'))) {
+        throw new Error('CORRUPTED_AUDIO_FILE');
+      }
+      
       throw new Error('Failed to transcribe audio');
     }
   }

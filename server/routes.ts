@@ -222,9 +222,14 @@ async function processAudioJob(
 
   } catch (error) {
     console.error('Job processing failed:', error);
+    
+    // Check if this is a corrupted audio file error
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const isCorruptedFile = errorMessage === 'CORRUPTED_AUDIO_FILE';
+    
     await storage.updateJob(jobId, { 
       status: 'error', 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+      error: isCorruptedFile ? 'CORRUPTED_AUDIO_FILE' : errorMessage
     });
 
     // Cleanup on error

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Download, AlertCircle, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Download, AlertCircle, CheckCircle, Eye } from 'lucide-react';
 import ProcessingAnimation from '@/components/ProcessingAnimation';
 import SlidePreview from '@/components/SlidePreview';
 
@@ -37,9 +37,9 @@ export default function JobPage() {
       }
       return response.json();
     },
-    refetchInterval: (data) => {
+    refetchInterval: (query) => {
       // Stop polling if job is done or error
-      return data?.status === 'done' || data?.status === 'error' ? false : 2000;
+      return query.state.data?.status === 'done' || query.state.data?.status === 'error' ? false : 2000;
     },
     enabled: !!id,
   });
@@ -109,10 +109,77 @@ export default function JobPage() {
 
         {/* Error State */}
         {job.status === 'error' && (
-          <ProcessingAnimation 
-            status="error"
-            progress={job.progress || 0}
-          />
+          <>
+            <ProcessingAnimation 
+              status="error"
+              progress={job.progress || 0}
+            />
+            
+            {/* Corrupted Audio File Error */}
+            {job.error === 'CORRUPTED_AUDIO_FILE' && (
+              <Card className="border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800">
+                <CardContent className="p-6">
+                  <div className="flex items-start space-x-4">
+                    <AlertCircle className="h-6 w-6 text-red-500 mt-1" />
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-red-800 dark:text-red-200 mb-2">
+                        Audio File Error
+                      </h3>
+                      <p className="text-red-700 dark:text-red-300 mb-4">
+                        We couldn't process your audio file. It appears to be corrupted, damaged, or in an unsupported format. 
+                        Please check your file and try uploading again.
+                      </p>
+                      <div className="space-y-2 text-sm text-red-600 dark:text-red-400">
+                        <p><strong>Common issues:</strong></p>
+                        <ul className="list-disc list-inside space-y-1 ml-4">
+                          <li>File is corrupted or incomplete</li>
+                          <li>File format not supported (try MP3, WAV, or M4A)</li>
+                          <li>File is too short or contains no audio</li>
+                          <li>File was not properly uploaded</li>
+                        </ul>
+                      </div>
+                      <div className="mt-6">
+                        <Button asChild className="bg-red-600 hover:bg-red-700 text-white">
+                          <Link href="/">
+                            Try Again with New File
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* Generic Error */}
+            {job.error && job.error !== 'CORRUPTED_AUDIO_FILE' && (
+              <Card className="border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800">
+                <CardContent className="p-6">
+                  <div className="flex items-start space-x-4">
+                    <AlertCircle className="h-6 w-6 text-red-500 mt-1" />
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-red-800 dark:text-red-200 mb-2">
+                        Processing Error
+                      </h3>
+                      <p className="text-red-700 dark:text-red-300 mb-4">
+                        Something went wrong while processing your audio file. Please try again.
+                      </p>
+                      <p className="text-sm text-red-600 dark:text-red-400 font-mono bg-red-100 dark:bg-red-950 p-2 rounded">
+                        {job.error}
+                      </p>
+                      <div className="mt-4">
+                        <Button asChild variant="outline">
+                          <Link href="/">
+                            Try Again
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </>
         )}
 
         {/* Transcript Card */}

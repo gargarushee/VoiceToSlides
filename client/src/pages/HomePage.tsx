@@ -70,11 +70,22 @@ export default function HomePage() {
       setLocation(`/job/${data.jobId}`);
     },
     onError: (error) => {
-      toast({
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Failed to create job',
-        variant: 'destructive',
-      });
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create job';
+      
+      // Check for corrupted file error from server
+      if (errorMessage.includes('CORRUPTED_AUDIO_FILE') || errorMessage.includes('corrupted') || errorMessage.includes('invalid_file')) {
+        toast({
+          title: 'Corrupted Audio File',
+          description: 'Your audio file appears to be corrupted or damaged. Please try uploading a different file.',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Error',
+          description: errorMessage,
+          variant: 'destructive',
+        });
+      }
     },
   });
 
@@ -88,12 +99,77 @@ export default function HomePage() {
       return;
     }
 
+    // Final validation before submission
+    const isValid = await validateAudioFile(audioFile);
+    if (!isValid) {
+      setAudioFile(null);
+      return;
+    }
+
     createJobMutation.mutate({ audioFile, options });
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const validateAudioFile = async (file: File): Promise<boolean> => {
+    // Basic file validation
+    if (file.size === 0) {
+      toast({
+        title: 'Corrupted Audio File',
+        description: 'The selected file appears to be empty or corrupted. Please choose a different file.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    // Check minimum file size (very small files are likely corrupted)
+    if (file.size < 1000) { // 1KB minimum
+      toast({
+        title: 'File Too Small',
+        description: 'The audio file is too small to contain meaningful audio. Please record a longer message.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    // Check maximum file size (25MB limit)
+    if (file.size > 25 * 1024 * 1024) {
+      toast({
+        title: 'File Too Large',
+        description: 'Audio file must be under 25MB. Please use a shorter recording or compress the file.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    // Try to read file header to validate it's a real file
+    try {
+      const fileReader = new FileReader();
+      await new Promise((resolve, reject) => {
+        fileReader.onload = resolve;
+        fileReader.onerror = reject;
+        fileReader.readAsArrayBuffer(file.slice(0, 100)); // Read first 100 bytes
+      });
+    } catch (error) {
+      toast({
+        title: 'Corrupted Audio File',
+        description: 'Unable to read the file. It may be corrupted or damaged. Please try a different file.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Validate file first
+      const isValid = await validateAudioFile(file);
+      if (!isValid) {
+        event.target.value = ''; // Clear the input
+        return;
+      }
+
       // Check if file needs conversion
       const supportedMimeTypes = ['audio/mpeg', 'audio/mp3'];
       const supportedExtensions = ['.mp3'];
