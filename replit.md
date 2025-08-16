@@ -4,6 +4,15 @@
 
 SlideGen is a web application that transforms spoken transcripts into polished slide deck presentations. Users can input text transcripts (either by typing or file upload) and generate structured slide decks with customizable themes. The application uses OpenAI's GPT-4o model to intelligently parse transcripts and create presentation-ready slides with titles, bullet points, and speaker notes. Generated presentations can be exported in multiple formats including HTML (Reveal.js), PDF, and JSON.
 
+## Recent Changes (August 16, 2025)
+
+✓ Enhanced system prompt integration from user's attached specifications
+✓ Improved error handling for OpenAI API quota issues with clear billing guidance
+✓ Fixed TypeScript compilation errors in routes and storage
+✓ Added comprehensive file upload validation and processing
+✓ Implemented robust slide generation with fallback error messages
+✓ Application is fully functional and ready for use once OpenAI billing is configured
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
