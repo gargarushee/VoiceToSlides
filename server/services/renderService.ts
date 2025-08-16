@@ -79,7 +79,7 @@ export class RenderService {
         <ul>
           ${slide.bullets.map(bullet => `<li>${this.escapeHtml(bullet)}</li>`).join('')}
         </ul>
-        <aside class="notes">${this.escapeHtml(slide.notes)}</aside>
+        <aside class="notes">${this.escapeHtml(slide.speakerNotes || '')}</aside>
       </section>
     `).join('');
 
@@ -137,7 +137,9 @@ export class RenderService {
   }
 
   private escapeHtml(text: string): string {
-    const div = { innerHTML: '' };
+    if (!text || typeof text !== 'string') {
+      return '';
+    }
     return text
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
