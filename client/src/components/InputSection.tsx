@@ -115,107 +115,141 @@ export default function InputSection({
   };
 
   return (
-    <Card className="bg-white shadow-sm border border-gray-200">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">Input Transcript</h2>
-          <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">Step 1</span>
+    <Card className="glass-effect shadow-xl border-0 gradient-border">
+      <CardContent className="p-8">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h2 className="text-xl font-bold text-slate-800 mb-1">Input Transcript</h2>
+            <p className="text-sm text-slate-500">Share your content to get started</p>
+          </div>
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-gradient-to-r from-primary-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
+              1
+            </div>
+          </div>
         </div>
 
         {/* Input Method Toggle */}
-        <div className="mb-6">
-          <div className="flex space-x-2 mb-4">
-            <Button
-              variant={inputMethod === 'text' ? 'default' : 'outline'}
-              onClick={() => setInputMethod('text')}
-              className="flex-1"
-              data-testid="button-text-input"
-            >
-              <Keyboard className="w-4 h-4 mr-2" />
-              Text Input
-            </Button>
-            <Button
-              variant={inputMethod === 'file' ? 'default' : 'outline'}
-              onClick={() => setInputMethod('file')}
-              className="flex-1"
-              data-testid="button-file-upload"
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Upload File
-            </Button>
+        <div className="mb-8">
+          <div className="p-1 bg-slate-100 rounded-xl mb-6">
+            <div className="grid grid-cols-2 gap-1">
+              <Button
+                variant={inputMethod === 'text' ? 'default' : 'ghost'}
+                onClick={() => setInputMethod('text')}
+                className={`transition-all duration-200 ${
+                  inputMethod === 'text' 
+                    ? 'bg-white shadow-sm text-primary-600 hover:text-primary-700' 
+                    : 'text-slate-600 hover:text-slate-800 hover:bg-white/50'
+                }`}
+                data-testid="button-text-input"
+              >
+                <Keyboard className="w-4 h-4 mr-2" />
+                Type Text
+              </Button>
+              <Button
+                variant={inputMethod === 'file' ? 'default' : 'ghost'}
+                onClick={() => setInputMethod('file')}
+                className={`transition-all duration-200 ${
+                  inputMethod === 'file' 
+                    ? 'bg-white shadow-sm text-primary-600 hover:text-primary-700' 
+                    : 'text-slate-600 hover:text-slate-800 hover:bg-white/50'
+                }`}
+                data-testid="button-file-upload"
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                Upload File
+              </Button>
+            </div>
           </div>
         </div>
 
         {/* Text Input Area */}
         {inputMethod === 'text' && (
-          <div className="mb-6">
-            <Label htmlFor="transcript" className="block text-sm font-medium text-gray-700 mb-2">
+          <div className="mb-8">
+            <Label htmlFor="transcript" className="block text-sm font-semibold text-slate-700 mb-3">
               Paste your transcript here
             </Label>
-            <Textarea
-              id="transcript"
-              rows={12}
-              value={transcript}
-              onChange={(e) => setTranscript(e.target.value)}
-              placeholder="Today I'll explain our AI teaching assistant for schools in India. The problem is teacher shortages in rural areas. Our solution uses AI to support teachers, not replace them..."
-              className="resize-none"
-              data-testid="textarea-transcript"
-            />
-            <div className="flex justify-between items-center mt-2">
-              <span className="text-xs text-gray-500" data-testid="text-char-count">
-                {transcript.length} characters
-              </span>
-              <span className="text-xs text-gray-500">Recommended: 500-2000 characters</span>
+            <div className="relative">
+              <Textarea
+                id="transcript"
+                rows={12}
+                value={transcript}
+                onChange={(e) => setTranscript(e.target.value)}
+                placeholder="Today I'll explain our AI teaching assistant for schools in India. The problem is teacher shortages in rural areas. Our solution uses AI to support teachers, not replace them..."
+                className="resize-none border-2 border-slate-200 focus:border-primary-400 rounded-xl bg-white/80 backdrop-blur-sm transition-all duration-200 text-slate-700 placeholder:text-slate-400"
+                data-testid="textarea-transcript"
+              />
+              <div className="absolute bottom-3 right-3 text-xs text-slate-400 bg-white/80 px-2 py-1 rounded-md">
+                {transcript.length} chars
+              </div>
+            </div>
+            <div className="flex justify-between items-center mt-3">
+              <div className="flex items-center space-x-4">
+                <div className={`h-2 w-2 rounded-full ${transcript.length >= 50 ? 'bg-green-400' : 'bg-slate-300'}`}></div>
+                <span className="text-xs text-slate-500" data-testid="text-char-count">
+                  {transcript.length >= 50 ? 'Good length!' : 'Need at least 50 characters'}
+                </span>
+              </div>
+              <span className="text-xs text-slate-400">Recommended: 500-2000 characters</span>
             </div>
           </div>
         )}
 
         {/* File Upload Area */}
         {inputMethod === 'file' && (
-          <div className="mb-6">
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary-500 transition-colors cursor-pointer">
-              <Upload className="w-8 h-8 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600 mb-2">Drop your transcript file here or click to browse</p>
-              <p className="text-xs text-gray-500">Supports .txt files up to 5MB</p>
+          <div className="mb-8">
+            <div className="relative">
               <input
                 type="file"
-                className="hidden"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 accept=".txt"
                 onChange={handleFileUpload}
                 data-testid="input-file-upload"
               />
+              <div className="border-2 border-dashed border-slate-300 rounded-xl p-12 text-center hover:border-primary-400 hover:bg-primary-50/30 transition-all duration-300 cursor-pointer group">
+                <div className="w-16 h-16 bg-gradient-to-br from-primary-100 to-purple-100 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-200">
+                  <Upload className="w-8 h-8 text-primary-600" />
+                </div>
+                <p className="text-slate-700 font-medium mb-2">Drop your transcript file here or click to browse</p>
+                <p className="text-sm text-slate-500 mb-4">Supports .txt files up to 5MB</p>
+                <div className="inline-flex items-center space-x-2 text-xs text-slate-400">
+                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                  <span>Secure upload</span>
+                </div>
+              </div>
             </div>
           </div>
         )}
 
         {/* Configuration */}
-        <div className="space-y-4 mb-6">
+        <div className="space-y-6 mb-8">
           <div>
-            <Label className="block text-sm font-medium text-gray-700 mb-2">Presentation Theme</Label>
+            <Label className="block text-sm font-semibold text-slate-700 mb-3">Presentation Theme</Label>
             <Select value={theme} onValueChange={setTheme}>
-              <SelectTrigger data-testid="select-theme">
+              <SelectTrigger className="border-2 border-slate-200 focus:border-primary-400 rounded-xl bg-white/80 backdrop-blur-sm" data-testid="select-theme">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="simple">Simple (Default)</SelectItem>
-                <SelectItem value="black">Black</SelectItem>
-                <SelectItem value="white">White</SelectItem>
-                <SelectItem value="league">League</SelectItem>
-                <SelectItem value="beige">Beige</SelectItem>
-                <SelectItem value="serif">Serif</SelectItem>
-                <SelectItem value="night">Night</SelectItem>
-                <SelectItem value="solarized">Solarized</SelectItem>
+              <SelectContent className="rounded-xl border-0 shadow-xl bg-white/95 backdrop-blur-sm">
+                <SelectItem value="simple" className="rounded-lg">✨ Simple (Default)</SelectItem>
+                <SelectItem value="black" className="rounded-lg">🌙 Black</SelectItem>
+                <SelectItem value="white" className="rounded-lg">☀️ White</SelectItem>
+                <SelectItem value="league" className="rounded-lg">🎯 League</SelectItem>
+                <SelectItem value="beige" className="rounded-lg">📜 Beige</SelectItem>
+                <SelectItem value="serif" className="rounded-lg">📖 Serif</SelectItem>
+                <SelectItem value="night" className="rounded-lg">🌃 Night</SelectItem>
+                <SelectItem value="solarized" className="rounded-lg">🌅 Solarized</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label className="block text-sm font-medium text-gray-700 mb-2">Target Slides</Label>
+            <Label className="block text-sm font-semibold text-slate-700 mb-3">Target Slides</Label>
             <Input
               type="number"
               min={5}
               max={20}
               value={targetSlides}
               onChange={(e) => setTargetSlides(parseInt(e.target.value) || 5)}
+              className="border-2 border-slate-200 focus:border-primary-400 rounded-xl bg-white/80 backdrop-blur-sm"
               data-testid="input-target-slides"
             />
           </div>
@@ -225,17 +259,17 @@ export default function InputSection({
         <Button
           onClick={handleGenerate}
           disabled={transcript.length < 50 || isGenerating}
-          className="w-full bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700"
+          className="w-full h-14 bg-gradient-to-r from-primary-500 via-purple-500 to-primary-600 hover:from-primary-600 hover:via-purple-600 hover:to-primary-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 text-lg"
           data-testid="button-generate"
         >
           {isGenerating ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Generating...
+              <Loader2 className="w-5 h-5 mr-3 animate-spin" />
+              Creating Magic...
             </>
           ) : (
             <>
-              <Wand2 className="w-4 h-4 mr-2" />
+              <Wand2 className="w-5 h-5 mr-3" />
               Generate Presentation
             </>
           )}
@@ -243,13 +277,18 @@ export default function InputSection({
 
         {/* Processing Status */}
         {isGenerating && (
-          <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <div className="flex items-center">
-              <Loader2 className="w-4 h-4 text-primary-500 animate-spin mr-3" />
-              <span className="text-primary-700 font-medium">Processing transcript...</span>
+          <div className="mt-6 p-6 bg-gradient-to-r from-primary-50 to-purple-50 border-2 border-primary-100 rounded-xl animate-pulse">
+            <div className="flex items-center mb-3">
+              <div className="w-10 h-10 bg-gradient-to-r from-primary-500 to-purple-500 rounded-full flex items-center justify-center mr-4">
+                <Loader2 className="w-5 h-5 text-white animate-spin" />
+              </div>
+              <div>
+                <span className="text-primary-700 font-semibold text-lg">AI is working on your slides...</span>
+                <p className="text-primary-600 text-sm">This usually takes 10-30 seconds</p>
+              </div>
             </div>
-            <div className="mt-2 text-sm text-primary-600">
-              AI is analyzing your content and generating slides
+            <div className="w-full bg-primary-200 rounded-full h-2">
+              <div className="bg-gradient-to-r from-primary-500 to-purple-500 h-2 rounded-full animate-pulse" style={{ width: '60%' }}></div>
             </div>
           </div>
         )}
