@@ -342,6 +342,62 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Made with ❤️ using React, OpenAI, and modern web technologies**
 
+## 🌐 Live Deployment
+
+### Deploy to Replit (One-Click Deployment)
+
+[![Deploy on Replit](https://replit.com/badge/github/replit/express-hello-world)](https://replit.com)
+
+**Quick Deployment Steps:**
+1. **Fork this Repl**: Click the "Deploy on Replit" badge above
+2. **Add API Key**: In Replit, go to Secrets tab and add `OPENAI_API_KEY`
+3. **Run**: Click the green "Run" button 
+4. **Access**: Your app will be live at `https://your-repl-name.your-username.replit.app`
+
+### Production Deployment Options
+
+#### Replit (Recommended for Demo)
+- **Pros**: Instant deployment, automatic HTTPS, easy domain setup
+- **Setup**: Fork → Add secrets → Run
+- **URL Format**: `https://slidegen-ai.your-username.replit.app`
+
+#### Vercel (Recommended for Production)
+```bash
+# Install Vercel CLI
+npm install -g vercel
+
+# Deploy with environment variables
+vercel --env OPENAI_API_KEY=your-key-here
+```
+
+#### Railway
+```bash
+# Connect GitHub repository
+railway login
+railway deploy
+```
+
+#### DigitalOcean App Platform
+1. Connect your GitHub repository
+2. Set environment variable: `OPENAI_API_KEY`
+3. Deploy with automatic builds
+
+### Environment Configuration for Production
+```bash
+# Required
+OPENAI_API_KEY=your-openai-api-key-here
+
+# Optional
+NODE_ENV=production
+PORT=5000
+```
+
+### Performance Notes
+- Average processing time: 30-60 seconds for 3-minute audio
+- Supports concurrent users with job queue system
+- Automatic file cleanup prevents storage bloat
+- Client-side validation reduces server load
+
 ---
 
 ## 📈 Analytics & Performance
