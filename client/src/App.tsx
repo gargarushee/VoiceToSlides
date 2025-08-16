@@ -19,7 +19,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+        <div className="min-h-screen bg-gradient-to-br from-green-50 via-yellow-50 to-pink-50 dark:from-green-900/20 dark:via-yellow-900/20 dark:to-pink-900/20">
           <Route path="/" component={HomePage} />
           <Route path="/how-to" component={HowToPage} />
           <Route path="/job/:id" component={JobPage} />

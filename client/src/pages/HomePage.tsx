@@ -139,8 +139,8 @@ export default function HomePage() {
         <div className="flex justify-between items-start mb-6">
           <div className="invisible w-24"></div>
           <div className="flex-1">
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
-              <Sparkles className="h-8 w-8 text-blue-600" />
+            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-green-600 to-pink-600 bg-clip-text text-transparent mb-4">
+              <Sparkles className="h-8 w-8 text-green-600" />
               <h1 className="text-4xl font-bold">SlideGen AI</h1>
             </div>
             <p className="text-xl text-muted-foreground mb-2">
@@ -151,7 +151,7 @@ export default function HomePage() {
             </p>
           </div>
           <Link href="/how-to">
-            <Button variant="outline" className="glass-effect border-purple-200 hover:bg-purple-50 transition-all duration-300" data-testid="button-how-to">
+            <Button variant="outline" className="glass-effect border-green-200 dark:border-green-700 hover:bg-green-50 dark:hover:bg-green-900/20 transition-all duration-300" data-testid="button-how-to">
               <HelpCircle className="mr-2 h-4 w-4" />
               How to Use
             </Button>
@@ -296,7 +296,7 @@ export default function HomePage() {
             onClick={handleSubmit}
             disabled={!audioFile || createJobMutation.isPending}
             size="lg"
-            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-6 text-lg font-medium"
+            className="bg-gradient-to-r from-green-600 to-pink-600 hover:from-green-700 hover:to-pink-700 text-white px-8 py-6 text-lg font-medium border-0"
             data-testid="button-generate"
           >
             {createJobMutation.isPending ? (
