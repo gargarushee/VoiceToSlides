@@ -38,6 +38,8 @@ SlideGen AI is a speech-to-slides application that transforms 3-minute audio rec
 ✓ Enhanced progress bars and achievement badges with theme-consistent colors
 ✓ Improved dark mode compatibility with new color palette
 ✓ Advanced animation keyframes: pulse-scale, drift, orbit, morph, gradient-shift
+✓ Toned down color intensity for improved visual comfort and modern aesthetic
+✓ Refined background gradients and particle effects with subtle opacity levels
 
 ## User Preferences
 
