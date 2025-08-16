@@ -1,0 +1,81 @@
+1. Audio Upload Edge Cases
+
+Prompts for Replit:
+
+“Validate uploaded audio file type. Accept only MP3, WAV, M4A, OGG, FLAC. Show an error message if unsupported.”
+
+“Check uploaded audio file size. Reject files larger than 50MB and show a friendly warning.”
+
+“Detect empty or corrupted audio files and prompt the user to re-upload.”
+
+“Allow drag-and-drop or manual file selection. Show visual feedback when a file is dropped or selected.”
+
+“If multiple audio files are uploaded simultaneously, process them sequentially with progress feedback.”
+
+2. Audio Conversion Edge Cases
+
+Prompts for Replit:
+
+“Automatically convert uploaded audio to MP3 using FFmpeg before transcription.”
+
+“Handle FFmpeg errors gracefully: if conversion fails, show a retry option.”
+
+“Limit conversion time to 5 minutes per file. Show a timeout message if exceeded.”
+
+“Normalize audio bitrate and sample rate for consistent transcription results.”
+
+3. Transcription Edge Cases
+
+Prompts for Replit:
+
+“Use Whisper API for transcription and detect empty transcripts. If transcript is empty, prompt user to upload clearer audio.”
+
+“Handle multiple languages by auto-detecting language. Show error if language is unsupported.”
+
+“Detect very noisy audio and warn the user that transcription accuracy may be low.”
+
+“If multiple speakers are detected, separate transcript by speaker labels (optional).”
+
+4. Slide Generation Edge Cases
+
+Prompts for Replit:
+
+“Automatically split long transcripts into multiple slides, limiting 5-6 bullet points per slide.”
+
+“Handle special characters and emojis gracefully; replace unsupported characters if needed.”
+
+“If AI image generation fails, use a default placeholder image on the slide.”
+
+“Ensure slide titles and text fit within slide boundaries; scale text if too long.”
+
+5. UI / UX Edge Cases
+
+Prompts for Replit:
+
+“Show a progress bar during upload, transcription, and slide generation steps.”
+
+“Handle slow connections by showing a loading animation and retry option.”
+
+“Ensure mobile and desktop layouts are responsive; buttons, sliders, and progress bars scale correctly.”
+
+“If the user navigates away during processing, pause the process and resume when they return.”
+
+6. Download / Export Edge Cases
+
+Prompts for Replit:
+
+“Check generated PPTX/PDF files before download. If file is missing or corrupted, prompt user to regenerate.”
+
+“Provide alternative download links in case of network failure.”
+
+“If file size exceeds 20MB, compress the presentation automatically before download.”
+
+7. Replit-Specific Edge Cases
+
+Prompts for Replit:
+
+“Monitor memory and CPU usage; if limits are reached, gracefully stop processing and show a warning.”
+
+“Use temporary storage for uploads and generated slides. Clean up files automatically after download or session timeout.”
+
+“For long-running processes, split tasks into chunks to avoid Replit timeout errors.”

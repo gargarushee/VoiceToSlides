@@ -36,6 +36,7 @@ export default function HomePage() {
   const { toast } = useToast();
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [needsConversion, setNeedsConversion] = useState<File | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [options, setOptions] = useState({
     format: 'html',
     theme: 'simple',
@@ -72,11 +73,17 @@ export default function HomePage() {
     onError: (error) => {
       const errorMessage = error instanceof Error ? error.message : 'Failed to create job';
       
-      // Check for corrupted file error from server
+      // Check for specific error types from server
       if (errorMessage.includes('CORRUPTED_AUDIO_FILE') || errorMessage.includes('corrupted') || errorMessage.includes('invalid_file')) {
         toast({
           title: 'Corrupted Audio File',
           description: 'Your audio file appears to be corrupted or damaged. Please try uploading a different file.',
+          variant: 'destructive',
+        });
+      } else if (errorMessage.includes('EMPTY_TRANSCRIPTION')) {
+        toast({
+          title: 'No Speech Detected',
+          description: 'We couldn\'t detect any speech in your audio. Please record clearer audio with spoken words.',
           variant: 'destructive',
         });
       } else {
@@ -130,11 +137,11 @@ export default function HomePage() {
       return false;
     }
 
-    // Check maximum file size (25MB limit)
-    if (file.size > 25 * 1024 * 1024) {
+    // Check maximum file size (50MB limit)
+    if (file.size > 50 * 1024 * 1024) {
       toast({
         title: 'File Too Large',
-        description: 'Audio file must be under 25MB. Please use a shorter recording or compress the file.',
+        description: 'Audio file must be under 50MB. Please use a shorter recording or compress the file.',
         variant: 'destructive',
       });
       return false;
@@ -170,9 +177,13 @@ export default function HomePage() {
         return;
       }
 
-      // Check if file needs conversion
-      const supportedMimeTypes = ['audio/mpeg', 'audio/mp3'];
-      const supportedExtensions = ['.mp3'];
+      // Check if file needs conversion - support MP3, WAV, M4A, OGG, FLAC
+      const supportedMimeTypes = [
+        'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/wave', 
+        'audio/x-wav', 'audio/mp4', 'audio/m4a', 'audio/ogg', 
+        'audio/flac', 'audio/x-flac'
+      ];
+      const supportedExtensions = ['.mp3', '.wav', '.m4a', '.ogg', '.flac'];
       const fileExt = file.name.toLowerCase().split('.').pop();
       
       const isSupported = supportedMimeTypes.includes(file.type) || 
@@ -182,6 +193,21 @@ export default function HomePage() {
         setAudioFile(file);
         setNeedsConversion(null);
       } else {
+        // Check if file type is completely unsupported
+        const allAudioExtensions = ['.mp3', '.wav', '.m4a', '.ogg', '.flac', '.aac', '.wma', '.webm'];
+        const isAudioFile = allAudioExtensions.includes(`.${fileExt}`) || 
+                           file.type.startsWith('audio/');
+        
+        if (!isAudioFile) {
+          toast({
+            title: 'Unsupported File Type',
+            description: 'Please upload an audio file (MP3, WAV, M4A, OGG, or FLAC).',
+            variant: 'destructive',
+          });
+          event.target.value = '';
+          return;
+        }
+        
         // File needs conversion
         setNeedsConversion(file);
         setAudioFile(null);
@@ -200,6 +226,83 @@ export default function HomePage() {
       title: 'Conversion Complete',
       description: 'Your audio file is now ready for processing.',
     });
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    
+    const files = Array.from(e.dataTransfer.files);
+    const audioFiles = files.filter(file => 
+      file.type.startsWith('audio/') || 
+      ['.mp3', '.wav', '.m4a', '.ogg', '.flac'].some(ext => 
+        file.name.toLowerCase().endsWith(ext)
+      )
+    );
+
+    if (audioFiles.length === 0) {
+      toast({
+        title: 'No Audio Files',
+        description: 'Please drop an audio file (MP3, WAV, M4A, OGG, or FLAC).',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (audioFiles.length > 1) {
+      toast({
+        title: 'Multiple Files',
+        description: 'Please drop only one audio file at a time.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const file = audioFiles[0];
+    
+    // Validate the dropped file
+    const isValid = await validateAudioFile(file);
+    if (!isValid) {
+      return;
+    }
+
+    // Process the file same as file upload
+    const supportedMimeTypes = [
+      'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/wave', 
+      'audio/x-wav', 'audio/mp4', 'audio/m4a', 'audio/ogg', 
+      'audio/flac', 'audio/x-flac'
+    ];
+    const supportedExtensions = ['.mp3', '.wav', '.m4a', '.ogg', '.flac'];
+    const fileExt = file.name.toLowerCase().split('.').pop();
+    
+    const isSupported = supportedMimeTypes.includes(file.type) || 
+                       supportedExtensions.includes(`.${fileExt}`);
+    
+    if (isSupported) {
+      setAudioFile(file);
+      setNeedsConversion(null);
+      toast({
+        title: 'File Added',
+        description: `${file.name} is ready for processing.`,
+      });
+    } else {
+      setNeedsConversion(file);
+      setAudioFile(null);
+      toast({
+        title: 'Audio Conversion Required',
+        description: `${file.name} will be converted to MP3 format for processing.`,
+      });
+    }
   };
 
   const handleConversionCancel = () => {
@@ -263,23 +366,35 @@ export default function HomePage() {
               
               <div className="space-y-2">
                 <Label htmlFor="audio-upload">Upload Audio File</Label>
-                <div className="flex items-center gap-2">
-                  <Input
+                
+                {/* Drag and Drop Zone */}
+                <div
+                  className={`relative border-2 border-dashed rounded-lg p-6 text-center transition-all duration-200 ${
+                    isDragOver 
+                      ? 'border-green-400 bg-green-50 dark:bg-green-900/20' 
+                      : 'border-gray-300 dark:border-gray-600 hover:border-green-300 dark:hover:border-green-700'
+                  }`}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  data-testid="dropzone-audio-upload"
+                >
+                  <Upload className={`h-8 w-8 mx-auto mb-2 ${isDragOver ? 'text-green-500' : 'text-gray-400'}`} />
+                  <p className={`text-sm ${isDragOver ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}`}>
+                    {isDragOver ? 'Drop your audio file here' : 'Drag and drop an audio file here, or click to browse'}
+                  </p>
+                  <input
                     id="audio-upload"
                     type="file"
                     accept="audio/*"
                     onChange={handleFileUpload}
-                    className="flex-1"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     data-testid="input-audio-upload"
                   />
-                  <Button variant="outline" size="icon" asChild>
-                    <label htmlFor="audio-upload" className="cursor-pointer">
-                      <Upload className="h-4 w-4" />
-                    </label>
-                  </Button>
                 </div>
+                
                 <p className="text-xs text-muted-foreground">
-                  Supports: MP3, WAV, OGG, WebM, M4A, FLAC (auto-converts to MP3 if needed)
+                  Supports: MP3, WAV, M4A, OGG, FLAC (up to 50MB, auto-converts if needed)
                 </p>
               </div>
 
@@ -372,7 +487,7 @@ export default function HomePage() {
             onClick={handleSubmit}
             disabled={!audioFile || createJobMutation.isPending}
             size="lg"
-            className="bg-gradient-to-r from-green-500 to-pink-400 hover:from-green-600 hover:to-pink-500 text-white px-8 py-6 text-lg font-medium border-0"
+            className="bg-gradient-to-r from-green-500 to-pink-400 hover:from-green-600 hover:to-pink-500 text-white px-8 py-6 text-lg font-medium border-0 disabled:opacity-50 disabled:cursor-not-allowed"
             data-testid="button-generate"
           >
             {createJobMutation.isPending ? (
@@ -388,9 +503,16 @@ export default function HomePage() {
             )}
           </Button>
           
-          <p className="text-sm text-muted-foreground mt-4">
-            Processing typically takes 1-2 minutes depending on audio length
-          </p>
+          <div className="mt-4 space-y-2">
+            <p className="text-sm text-muted-foreground">
+              Processing typically takes 1-2 minutes depending on audio length
+            </p>
+            {createJobMutation.isPending && (
+              <div className="text-xs text-blue-600 dark:text-blue-400 animate-pulse">
+                ⏳ Your request is being processed... Please don't refresh the page
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -30,6 +30,10 @@ SlideGen AI is a speech-to-slides application that transforms 3-minute audio rec
 ✓ Comprehensive corrupted audio file error handling with client-side validation
 ✓ User-friendly popup notifications for file upload issues and processing errors
 ✓ Enhanced transcription service with file integrity checks and meaningful error messages
+✓ Expanded audio format support (MP3, WAV, M4A, OGG, FLAC) with increased 50MB file limit
+✓ Drag-and-drop file upload functionality with visual feedback and validation
+✓ Empty transcription detection and user guidance for better audio recording
+✓ Enhanced error categorization with specific messages for different failure types
 
 ## Latest UI Enhancements (August 16, 2025)
 

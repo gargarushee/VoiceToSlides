@@ -47,7 +47,12 @@ export class TranscriptionService {
       // Check if transcription is meaningful
       const trimmedTranscription = transcription.trim();
       if (!trimmedTranscription || trimmedTranscription.length < 5) {
-        throw new Error('CORRUPTED_AUDIO_FILE');
+        throw new Error('EMPTY_TRANSCRIPTION');
+      }
+
+      // Check for very short transcriptions that might indicate poor audio quality
+      if (trimmedTranscription.length < 20) {
+        console.warn('Warning: Very short transcription detected, audio may be unclear');
       }
 
       console.log('Transcription completed successfully');
@@ -63,6 +68,11 @@ export class TranscriptionService {
           error.code === 'invalid_file_format' ||
           (error.status >= 400 && error.status < 500 && error.message?.toLowerCase().includes('file'))) {
         throw new Error('CORRUPTED_AUDIO_FILE');
+      }
+
+      // Check for empty transcription
+      if (error.message?.includes('EMPTY_TRANSCRIPTION')) {
+        throw new Error('EMPTY_TRANSCRIPTION');
       }
       
       throw new Error('Failed to transcribe audio');

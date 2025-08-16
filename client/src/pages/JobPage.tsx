@@ -151,8 +151,45 @@ export default function JobPage() {
               </Card>
             )}
             
+            {/* Empty Transcription Error */}
+            {job.error === 'EMPTY_TRANSCRIPTION' && (
+              <Card className="border-orange-200 bg-orange-50 dark:bg-orange-900/20 dark:border-orange-800">
+                <CardContent className="p-6">
+                  <div className="flex items-start space-x-4">
+                    <AlertCircle className="h-6 w-6 text-orange-500 mt-1" />
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-orange-800 dark:text-orange-200 mb-2">
+                        No Speech Detected
+                      </h3>
+                      <p className="text-orange-700 dark:text-orange-300 mb-4">
+                        We couldn't detect any clear speech in your audio file. The audio might be too quiet, 
+                        noisy, or contain no spoken words.
+                      </p>
+                      <div className="space-y-2 text-sm text-orange-600 dark:text-orange-400">
+                        <p><strong>Tips for better results:</strong></p>
+                        <ul className="list-disc list-inside space-y-1 ml-4">
+                          <li>Speak clearly and loudly enough to be heard</li>
+                          <li>Record in a quiet environment with minimal background noise</li>
+                          <li>Ensure your microphone is working properly</li>
+                          <li>Make sure the audio contains actual speech (at least 10-15 seconds)</li>
+                          <li>Try using a different audio format (MP3 or WAV work best)</li>
+                        </ul>
+                      </div>
+                      <div className="mt-6">
+                        <Button asChild className="bg-orange-600 hover:bg-orange-700 text-white">
+                          <Link href="/">
+                            Record New Audio
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
             {/* Generic Error */}
-            {job.error && job.error !== 'CORRUPTED_AUDIO_FILE' && (
+            {job.error && job.error !== 'CORRUPTED_AUDIO_FILE' && job.error !== 'EMPTY_TRANSCRIPTION' && (
               <Card className="border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800">
                 <CardContent className="p-6">
                   <div className="flex items-start space-x-4">

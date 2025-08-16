@@ -223,13 +223,21 @@ async function processAudioJob(
   } catch (error) {
     console.error('Job processing failed:', error);
     
-    // Check if this is a corrupted audio file error
+    // Check for specific error types
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     const isCorruptedFile = errorMessage === 'CORRUPTED_AUDIO_FILE';
+    const isEmptyTranscription = errorMessage === 'EMPTY_TRANSCRIPTION';
+    
+    let finalErrorMessage = errorMessage;
+    if (isCorruptedFile) {
+      finalErrorMessage = 'CORRUPTED_AUDIO_FILE';
+    } else if (isEmptyTranscription) {
+      finalErrorMessage = 'EMPTY_TRANSCRIPTION';
+    }
     
     await storage.updateJob(jobId, { 
       status: 'error', 
-      error: isCorruptedFile ? 'CORRUPTED_AUDIO_FILE' : errorMessage
+      error: finalErrorMessage
     });
 
     // Cleanup on error
