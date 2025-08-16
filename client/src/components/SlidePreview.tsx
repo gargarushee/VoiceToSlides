@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 interface Slide {
   title: string;
   bullets: string[];
-  speakerNotes: string;
+  speakerNotes?: string;
 }
 
 interface SlidePreviewProps {

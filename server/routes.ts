@@ -57,6 +57,7 @@ router.post('/api/jobs', upload.single('audio'), async (req, res) => {
       format: req.body.format || 'html',
       minSlides: parseInt(req.body.minSlides) || 5,
       theme: req.body.theme || 'simple',
+      includeSpeakerNotes: req.body.includeSpeakerNotes === 'true' || req.body.includeSpeakerNotes === true,
     });
 
     // Create job
@@ -165,7 +166,7 @@ async function processAudioJob(
   jobId: string, 
   audioFilePath: string, 
   originalFilePath: string,
-  options: { format: string; minSlides: number; theme: string }
+  options: { format: string; minSlides: number; theme: string; includeSpeakerNotes: boolean }
 ) {
   try {
     // Update status to transcribing
@@ -182,6 +183,7 @@ async function processAudioJob(
     const presentationData = await slideGeneratorService.generateSlides(transcript, {
       minSlides: options.minSlides,
       theme: options.theme,
+      includeSpeakerNotes: options.includeSpeakerNotes,
     });
 
     await storage.updateJob(jobId, { presentationData });
@@ -192,8 +194,11 @@ async function processAudioJob(
     // Render outputs based on format
     const results: { htmlUrl?: string; pdfUrl?: string; pptxUrl?: string; slides?: any[] } = {};
 
-    // Include slide data for preview
-    results.slides = presentationData.slides;
+    // Include slide data for preview (ensure speaker notes are always strings)
+    results.slides = presentationData.slides.map(slide => ({
+      ...slide,
+      speakerNotes: slide.speakerNotes || ''
+    }));
 
     if (options.format === 'html' || options.format === 'both' || options.format === 'all') {
       results.htmlUrl = await renderService.renderHTML(presentationData);
@@ -205,7 +210,10 @@ async function processAudioJob(
 
     if (options.format === 'pptx' || options.format === 'all') {
       results.pptxUrl = await pptxGeneratorService.generatePptx({
-        slides: presentationData.slides,
+        slides: presentationData.slides.map(slide => ({
+          ...slide,
+          speakerNotes: slide.speakerNotes || ''
+        })),
         title: `AI-Generated Presentation - ${new Date().toLocaleDateString()}`,
         theme: options.theme
       });

@@ -4,7 +4,7 @@ import { z } from "zod";
 export const slideSchema = z.object({
   title: z.string(),
   bullets: z.array(z.string()).max(6), // Max 6 bullets per slide
-  speakerNotes: z.string(), // Speaker notes (1-3 sentences)
+  speakerNotes: z.string().optional(), // Speaker notes (1-3 sentences)
 });
 
 export const presentationSchema = z.object({
@@ -18,6 +18,7 @@ export const jobOptionsSchema = z.object({
   format: z.enum(['html', 'pdf', 'pptx', 'both', 'all']).default('html'),
   minSlides: z.number().min(5).default(5),
   theme: z.enum(['simple', 'professional', 'fun', 'comic', 'black', 'white', 'league', 'night', 'solarized']).default('simple'),
+  includeSpeakerNotes: z.boolean().default(true),
 });
 
 export const jobSchema = z.object({

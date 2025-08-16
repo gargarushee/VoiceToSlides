@@ -6,13 +6,13 @@ const openai = new OpenAI({
 });
 
 export class SlideGeneratorService {
-  private getSystemPrompt(): string {
+  private getSystemPrompt(includeSpeakerNotes: boolean = true): string {
     return `You are an expert presentation designer. Convert the given transcript into a professional slide deck.
 
 REQUIREMENTS:
 - Create at least 5 slides (more if content warrants)
 - Each slide max 6 bullets, each bullet max 8 words
-- Include speaker notes (1-3 sentences per slide) 
+${includeSpeakerNotes ? '- Include detailed speaker notes (1-3 sentences per slide)' : '- Do not include speaker notes'}
 - Choose appropriate theme based on content tone
 - Structure: Problem/Context → Solution/Approach → Key Points → Conclusion/Next Steps
 
@@ -24,14 +24,13 @@ RESPONSE FORMAT: Valid JSON only, following this schema:
   "slides": [
     {
       "title": "Slide title",
-      "bullets": ["Bullet point 1", "Bullet point 2"],
-      "notes": "Speaker notes for this slide."
+      "bullets": ["Bullet point 1", "Bullet point 2"]${includeSpeakerNotes ? ',\n      "speakerNotes": "Speaker notes for this slide."' : ''}
     }
   ]
 }`;
   }
 
-  async generateSlides(transcript: string, options: { minSlides: number; theme?: string }): Promise<PresentationData> {
+  async generateSlides(transcript: string, options: { minSlides: number; theme?: string; includeSpeakerNotes?: boolean }): Promise<PresentationData> {
     if (!process.env.OPENAI_API_KEY) {
       throw new Error('OpenAI API key not configured');
     }
@@ -50,7 +49,7 @@ ${options.theme ? `- Use theme: ${options.theme}` : '- Choose appropriate theme'
       const response = await openai.chat.completions.create({
         model: 'gpt-4o',
         messages: [
-          { role: 'system', content: this.getSystemPrompt() },
+          { role: 'system', content: this.getSystemPrompt(options.includeSpeakerNotes) },
           { role: 'user', content: userPrompt }
         ],
         temperature: 0.3,
@@ -81,7 +80,7 @@ ${options.theme ? `- Use theme: ${options.theme}` : '- Choose appropriate theme'
 
       // Ensure minimum slides requirement
       if (validatedData.slides.length < options.minSlides) {
-        this.addDefaultSlides(validatedData, options.minSlides);
+        this.addDefaultSlides(validatedData, options.minSlides, options.includeSpeakerNotes);
       }
 
       // Apply theme override if specified
@@ -96,7 +95,7 @@ ${options.theme ? `- Use theme: ${options.theme}` : '- Choose appropriate theme'
     }
   }
 
-  private addDefaultSlides(presentation: PresentationData, minSlides: number): void {
+  private addDefaultSlides(presentation: PresentationData, minSlides: number, includeSpeakerNotes: boolean = true): void {
     const currentCount = presentation.slides.length;
     const needed = minSlides - currentCount;
 
@@ -104,17 +103,17 @@ ${options.theme ? `- Use theme: ${options.theme}` : '- Choose appropriate theme'
       {
         title: "Key Takeaways",
         bullets: ["Main insights from discussion", "Critical action items", "Important considerations"],
-        notes: "Summarize the most important points from the presentation."
+        ...(includeSpeakerNotes && { speakerNotes: "Summarize the most important points from the presentation." })
       },
       {
         title: "Next Steps",
         bullets: ["Immediate actions required", "Timeline for deliverables", "Responsible parties"],
-        notes: "Clearly outline what needs to happen after this presentation."
+        ...(includeSpeakerNotes && { speakerNotes: "Clearly outline what needs to happen after this presentation." })
       },
       {
         title: "Questions & Discussion", 
         bullets: ["Open floor for questions", "Clarifications needed", "Additional input welcome"],
-        notes: "Encourage audience participation and address any concerns."
+        ...(includeSpeakerNotes && { speakerNotes: "Encourage audience participation and address any concerns." })
       }
     ];
 

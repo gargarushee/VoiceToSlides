@@ -11,6 +11,7 @@ import { Mic, Upload, Sparkles, FileText, Download, HelpCircle } from 'lucide-re
 import AudioRecorder from '@/components/AudioRecorder';
 import AudioConverter from '@/components/AudioConverter';
 import { apiRequest } from '@/lib/queryClient';
+import { Switch } from '@/components/ui/switch';
 
 const themes = [
   { value: 'simple', label: '✨ Simple (Default)' },
@@ -41,6 +42,7 @@ export default function HomePage() {
     format: 'html',
     theme: 'simple',
     minSlides: 5,
+    includeSpeakerNotes: true,
   });
 
   const createJobMutation = useMutation({
@@ -50,6 +52,7 @@ export default function HomePage() {
       formData.append('format', data.options.format);
       formData.append('theme', data.options.theme);
       formData.append('minSlides', data.options.minSlides.toString());
+      formData.append('includeSpeakerNotes', data.options.includeSpeakerNotes.toString());
 
       const response = await fetch('/api/jobs', {
         method: 'POST',
@@ -475,6 +478,23 @@ export default function HomePage() {
                   <SelectItem value="15">15 slides</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="speaker-notes" className="text-sm font-medium">
+                  📝 Include Speaker Notes
+                </Label>
+                <Switch
+                  id="speaker-notes"
+                  checked={options.includeSpeakerNotes}
+                  onCheckedChange={(checked) => setOptions(prev => ({ ...prev, includeSpeakerNotes: checked }))}
+                  data-testid="switch-speaker-notes"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Add detailed presenter notes for each slide to guide your presentation
+              </p>
             </div>
           </CardContent>
         </Card>
