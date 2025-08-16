@@ -12,22 +12,21 @@ export class TranscriptionService {
     }
 
     try {
-      // Read the file as a buffer and create a proper File-like object
-      const audioBuffer = fs.readFileSync(filePath);
-      const fileName = filePath.split('/').pop() || 'audio.mp3';
-      
-      // Create a File object that OpenAI can properly handle
-      const file = new File([audioBuffer], fileName, {
-        type: this.getMimeTypeFromFileName(fileName)
-      });
+      // Check if file exists
+      if (!fs.existsSync(filePath)) {
+        throw new Error(`Audio file not found: ${filePath}`);
+      }
+
+      console.log('Transcribing file:', filePath);
+      console.log('File size:', fs.statSync(filePath).size);
 
       const transcription = await openai.audio.transcriptions.create({
-        file: file,
+        file: fs.createReadStream(filePath),
         model: 'whisper-1',
         response_format: 'text',
-        language: 'en',
       });
 
+      console.log('Transcription completed successfully');
       return transcription.trim();
     } catch (error) {
       console.error('Transcription error:', error);

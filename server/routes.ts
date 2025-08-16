@@ -60,8 +60,20 @@ router.post('/api/jobs', upload.single('audio'), async (req, res) => {
     // Create job
     const job = await storage.createJob(options);
     
+    // Create a properly named file for OpenAI
+    const originalName = req.file.originalname;
+    const extension = path.extname(originalName).toLowerCase();
+    const properFilePath = req.file.path + extension;
+    
+    console.log('Original file:', req.file.path);
+    console.log('Renaming to:', properFilePath);
+    console.log('Original name:', originalName);
+    
+    // Copy file with proper extension
+    fs.copyFileSync(req.file.path, properFilePath);
+
     // Start processing asynchronously
-    processAudioJob(job.id, req.file.path, options).catch(error => {
+    processAudioJob(job.id, properFilePath, options).catch(error => {
       console.error('Job processing error:', error);
       storage.updateJob(job.id, { 
         status: 'error', 
