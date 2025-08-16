@@ -151,7 +151,7 @@ export default function HomePage() {
             </p>
           </div>
           <Link href="/how-to">
-            <Button variant="outline" className="glass-effect border-green-200 dark:border-green-700 hover:bg-green-50 dark:hover:bg-green-900/20 transition-all duration-300" data-testid="button-how-to">
+            <Button variant="outline" className="glass-modern border-green-200/50 dark:border-green-700/50 hover:bg-green-50/50 dark:hover:bg-green-900/20 transition-all duration-300" data-testid="button-how-to">
               <HelpCircle className="mr-2 h-4 w-4" />
               How to Use
             </Button>
@@ -170,7 +170,7 @@ export default function HomePage() {
       ) : (
         <div className="grid gap-8 md:grid-cols-2">
           {/* Audio Input Section */}
-          <Card className="glass-effect border-white/20">
+          <Card className="glass-modern border-white/30">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Mic className="h-5 w-5" />
@@ -218,7 +218,7 @@ export default function HomePage() {
           </Card>
 
         {/* Options Section */}
-        <Card className="glass-effect border-white/20">
+        <Card className="glass-modern border-white/30">
           <CardHeader>
             <CardTitle>Presentation Options</CardTitle>
             <CardDescription>

@@ -131,21 +131,32 @@ export default function HowToPage() {
   const getXPForNextLevel = (xp: number) => (getLevel(xp) * 100) - xp;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-yellow-50 to-pink-50 dark:from-green-900/20 dark:via-yellow-900/20 dark:to-pink-900/20 relative overflow-hidden">
-      {/* Animated Background Particles */}
+    <div className="min-h-screen relative overflow-hidden">
+      {/* Enhanced Gamified Background Elements */}
       <div className="absolute inset-0">
-        {[...Array(20)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-2 h-2 bg-gradient-to-r from-green-400 to-yellow-400 rounded-full opacity-20 animate-float"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 5}s`,
-              animationDuration: `${3 + Math.random() * 4}s`
-            }}
+        {/* Achievement-style decorative elements */}
+        <div className="absolute top-16 right-16 w-8 h-8 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full animate-pulse-scale opacity-60"></div>
+        <div className="absolute top-1/3 left-16 w-6 h-6 bg-gradient-to-r from-green-400 to-emerald-500 animate-morph opacity-50"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-10 h-10 bg-gradient-to-r from-pink-400 to-rose-500 rounded-lg animate-drift opacity-40"></div>
+        
+        {/* Quest path lines */}
+        <svg className="absolute inset-0 w-full h-full opacity-10" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="questPath" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#10b981" />
+              <stop offset="50%" stopColor="#ec4899" />
+              <stop offset="100%" stopColor="#fbbf24" />
+            </linearGradient>
+          </defs>
+          <path 
+            d="M 50 200 Q 300 100 500 300 T 900 400" 
+            stroke="url(#questPath)" 
+            strokeWidth="3" 
+            fill="none" 
+            strokeDasharray="10,10"
+            className="animate-pulse"
           />
-        ))}
+        </svg>
       </div>
 
       {/* Confetti Effect */}
@@ -175,7 +186,7 @@ export default function HowToPage() {
           </Link>
           
           {/* Level & XP Display */}
-          <div className="glass-effect rounded-full px-6 py-3 flex items-center space-x-4 border-2 border-green-200 dark:border-green-700">
+          <div className="glass-modern rounded-full px-6 py-3 flex items-center space-x-4 border-2 border-green-200/50 dark:border-green-700/50">
             <div className="flex items-center space-x-2">
               <Trophy className="h-5 w-5 text-yellow-500" />
               <span className="font-bold text-lg text-green-700 dark:text-green-300">Level {getLevel(userXP)}</span>
@@ -216,7 +227,7 @@ export default function HowToPage() {
         </div>
 
         {/* Quest Progress */}
-        <div className="glass-effect rounded-2xl p-6 mb-12 border-2 border-green-200 dark:border-green-700">
+        <div className="glass-modern rounded-2xl p-6 mb-12 border-2 border-green-200/50 dark:border-green-700/50 animate-glow">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100">Your Presentation Quest</h2>
             <div className="text-right">
@@ -340,7 +351,7 @@ export default function HowToPage() {
         </div>
 
         {/* Achievements Section */}
-        <Card className="glass-effect mb-12 border-2 border-pink-200 dark:border-pink-700">
+        <Card className="glass-modern mb-12 border-2 border-pink-200/50 dark:border-pink-700/50">
           <CardContent className="p-8">
             <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-6 text-center">
               🏆 Achievements & Rewards
@@ -381,7 +392,7 @@ export default function HowToPage() {
 
         {/* Call to Action */}
         <div className="text-center">
-          <Card className="glass-effect border-2 border-green-200 dark:border-green-700">
+          <Card className="glass-modern border-2 border-green-200/50 dark:border-green-700/50 animate-glow">
             <CardContent className="p-12">
               <h2 className="text-4xl font-bold text-gray-800 dark:text-gray-100 mb-4">
                 Ready to Start Your Quest? 🚀
