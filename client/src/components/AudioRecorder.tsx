@@ -43,9 +43,19 @@ export default function AudioRecorder({ onRecordingComplete }: AudioRecorderProp
         },
       });
 
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus',
-      });
+      // Try different MIME types based on browser support
+      let mimeType = 'audio/webm;codecs=opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'audio/webm';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = 'audio/mp4';
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = ''; // Let browser choose
+          }
+        }
+      }
+      
+      const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       
       mediaRecorderRef.current = mediaRecorder;
       const chunks: BlobPart[] = [];
@@ -57,16 +67,26 @@ export default function AudioRecorder({ onRecordingComplete }: AudioRecorderProp
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'audio/webm' });
+        const recordedMimeType = mediaRecorder.mimeType || 'audio/webm';
+        const blob = new Blob(chunks, { type: recordedMimeType });
         setAudioBlob(blob);
         
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
 
-        // Create file for upload
-        const file = new File([blob], `recording-${Date.now()}.webm`, {
-          type: 'audio/webm',
+        // Create file for upload with proper extension
+        const extension = recordedMimeType.includes('webm') ? '.webm' : 
+                         recordedMimeType.includes('mp4') ? '.mp4' : '.webm';
+        const file = new File([blob], `recording-${Date.now()}${extension}`, {
+          type: recordedMimeType,
         });
+        
+        console.log('Recording complete:', { 
+          mimeType: recordedMimeType, 
+          size: blob.size,
+          filename: file.name 
+        });
+        
         onRecordingComplete(file);
 
         // Stop all tracks

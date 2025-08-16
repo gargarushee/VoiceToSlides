@@ -22,15 +22,23 @@ const upload = multer({
     files: 1,
   },
   fileFilter: (req, file, cb) => {
-    // Accept audio files
+    // Accept audio files and common browser-recorded formats
     const allowedMimes = [
       'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 
-      'audio/webm', 'audio/mp4', 'audio/x-m4a'
+      'audio/webm', 'audio/mp4', 'audio/x-m4a', 'audio/x-wav',
+      'audio/vnd.wav', 'audio/wave', 'application/octet-stream'
     ];
-    if (allowedMimes.includes(file.mimetype)) {
+    
+    // Also check file extension as backup
+    const allowedExtensions = ['.mp3', '.wav', '.ogg', '.webm', '.m4a'];
+    const fileExt = path.extname(file.originalname).toLowerCase();
+    
+    if (allowedMimes.includes(file.mimetype) || allowedExtensions.includes(fileExt)) {
+      console.log(`Accepting file: ${file.originalname}, MIME: ${file.mimetype}`);
       cb(null, true);
     } else {
-      cb(new Error('Only audio files are allowed'));
+      console.log(`Rejecting file: ${file.originalname}, MIME: ${file.mimetype}`);
+      cb(new Error(`Only audio files are allowed. Got: ${file.mimetype}`));
     }
   },
 });
