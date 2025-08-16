@@ -10,28 +10,28 @@
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
-    --primary: 142 76% 36%;
+    --primary: 142 45% 45%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 330 81% 60%;
+    --secondary: 330 40% 65%;
     --secondary-foreground: 0 0% 9%;
-    --muted: 60 100% 85%;
+    --muted: 60 30% 92%;
     --muted-foreground: 0 0% 45.1%;
-    --accent: 54 100% 68%;
+    --accent: 54 45% 75%;
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 142 30% 85%;
-    --input: 142 30% 85%;
-    --ring: 142 76% 36%;
+    --border: 142 25% 90%;
+    --input: 142 25% 90%;
+    --ring: 142 45% 45%;
     --radius: 0.5rem;
     
-    /* Custom theme colors */
-    --green-primary: 142 76% 36%;
-    --green-light: 142 50% 85%;
-    --pink-primary: 330 81% 60%;
-    --pink-light: 330 50% 85%;
-    --yellow-primary: 54 100% 68%;
-    --yellow-light: 54 80% 90%;
+    /* Custom theme colors - toned down */
+    --green-primary: 142 45% 45%;
+    --green-light: 142 30% 92%;
+    --pink-primary: 330 40% 65%;
+    --pink-light: 330 30% 92%;
+    --yellow-primary: 54 45% 75%;
+    --yellow-light: 54 25% 95%;
   }
 
   .dark {
@@ -41,27 +41,27 @@
     --card-foreground: 0 0% 98%;
     --popover: 0 0% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 142 60% 45%;
+    --primary: 142 35% 55%;
     --primary-foreground: 0 0% 9%;
-    --secondary: 330 70% 55%;
+    --secondary: 330 35% 65%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 54 80% 40%;
+    --muted: 54 35% 60%;
     --muted-foreground: 0 0% 63.9%;
-    --accent: 54 90% 50%;
+    --accent: 54 40% 65%;
     --accent-foreground: 0 0% 9%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 142 30% 25%;
-    --input: 142 30% 25%;
-    --ring: 142 60% 45%;
+    --border: 142 20% 30%;
+    --input: 142 20% 30%;
+    --ring: 142 35% 55%;
     
-    /* Custom theme colors for dark mode */
-    --green-primary: 142 60% 45%;
-    --green-light: 142 30% 25%;
-    --pink-primary: 330 70% 55%;
-    --pink-light: 330 30% 25%;
-    --yellow-primary: 54 90% 50%;
-    --yellow-light: 54 40% 30%;
+    /* Custom theme colors for dark mode - toned down */
+    --green-primary: 142 35% 55%;
+    --green-light: 142 20% 30%;
+    --pink-primary: 330 35% 65%;
+    --pink-light: 330 20% 30%;
+    --yellow-primary: 54 40% 65%;
+    --yellow-light: 54 25% 40%;
   }
 }
 
@@ -185,7 +185,7 @@
   
   /* Gradient text utilities */
   .gradient-text {
-    @apply bg-gradient-to-r from-green-600 via-pink-500 to-yellow-400 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-green-500 via-pink-400 to-yellow-300 bg-clip-text text-transparent;
   }
   
   /* Card hover effects */
@@ -193,22 +193,22 @@
     @apply transition-all duration-300 hover:scale-105 hover:shadow-2xl;
   }
   
-  /* Gamified background patterns */
+  /* Gamified background patterns - toned down */
   .bg-gamified {
     background: linear-gradient(135deg, 
-      #10b981 0%, 
-      #ec4899 25%, 
-      #fbbf24 50%, 
-      #10b981 75%, 
-      #ec4899 100%);
+      #6ee7b7 0%, 
+      #f3a8d3 25%, 
+      #fde68a 50%, 
+      #6ee7b7 75%, 
+      #f3a8d3 100%);
     background-size: 400% 400%;
   }
   
   .bg-mesh {
     background-image: 
-      radial-gradient(circle at 25% 25%, rgba(16, 185, 129, 0.3) 0%, transparent 50%),
-      radial-gradient(circle at 75% 75%, rgba(236, 72, 153, 0.3) 0%, transparent 50%),
-      radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.2) 0%, transparent 50%);
+      radial-gradient(circle at 25% 25%, rgba(110, 231, 183, 0.15) 0%, transparent 50%),
+      radial-gradient(circle at 75% 75%, rgba(243, 168, 211, 0.15) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(253, 230, 138, 0.1) 0%, transparent 50%);
   }
   
   .glass-modern {

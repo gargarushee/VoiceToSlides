@@ -135,9 +135,9 @@ export default function HowToPage() {
       {/* Enhanced Gamified Background Elements */}
       <div className="absolute inset-0">
         {/* Achievement-style decorative elements */}
-        <div className="absolute top-16 right-16 w-8 h-8 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full animate-pulse-scale opacity-60"></div>
-        <div className="absolute top-1/3 left-16 w-6 h-6 bg-gradient-to-r from-green-400 to-emerald-500 animate-morph opacity-50"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-10 h-10 bg-gradient-to-r from-pink-400 to-rose-500 rounded-lg animate-drift opacity-40"></div>
+        <div className="absolute top-16 right-16 w-8 h-8 bg-gradient-to-r from-yellow-300 to-amber-400 rounded-full animate-pulse-scale opacity-30"></div>
+        <div className="absolute top-1/3 left-16 w-6 h-6 bg-gradient-to-r from-green-300 to-emerald-400 animate-morph opacity-25"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-10 h-10 bg-gradient-to-r from-pink-300 to-rose-400 rounded-lg animate-drift opacity-20"></div>
         
         {/* Quest path lines */}
         <svg className="absolute inset-0 w-full h-full opacity-10" xmlns="http://www.w3.org/2000/svg">
@@ -202,12 +202,12 @@ export default function HowToPage() {
         <div className="text-center mb-16 relative">
           <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-pink-500/20 blur-3xl rounded-full scale-150 animate-pulse" />
           <div className="relative z-10">
-            <h1 className="text-6xl font-bold bg-gradient-to-r from-green-600 via-pink-500 to-yellow-400 bg-clip-text text-transparent mb-6 animate-slide-up">
+            <h1 className="text-6xl font-bold bg-gradient-to-r from-green-500 via-pink-400 to-yellow-300 bg-clip-text text-transparent mb-6 animate-slide-up">
               How to Create <span className="animate-bounce inline-block">✨</span> Amazing Presentations
             </h1>
             <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto leading-relaxed">
-              Transform your ideas into <span className="font-bold text-green-600 dark:text-green-400">professional slide decks</span> in just 3 minutes. 
-              Follow our <span className="font-bold text-pink-500">epic quest</span> and become a presentation master!
+              Transform your ideas into <span className="font-bold text-green-500 dark:text-green-400">professional slide decks</span> in just 3 minutes. 
+              Follow our <span className="font-bold text-pink-400">epic quest</span> and become a presentation master!
             </p>
             <div className="flex justify-center space-x-4">
               <Badge variant="secondary" className="px-4 py-2 text-lg bg-green-100 dark:bg-green-800 text-green-700 dark:text-green-200">
@@ -403,7 +403,7 @@ export default function HowToPage() {
               <Link href="/">
                 <Button 
                   size="lg" 
-                  className="bg-gradient-to-r from-green-600 to-pink-600 hover:from-green-700 hover:to-pink-700 text-xl px-12 py-4 rounded-full shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 border-0"
+                  className="bg-gradient-to-r from-green-500 to-pink-400 hover:from-green-600 hover:to-pink-500 text-xl px-12 py-4 rounded-full shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 border-0"
                   data-testid="button-start-creating"
                 >
                   <Rocket className="mr-3 h-6 w-6" />
