@@ -1,183 +1,498 @@
-import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { Router } from "express";
+import { z } from "zod";
 import { storage } from "./storage";
-import { generateSlideDecksFromTranscript } from "./services/slideGenerator";
-import { generateRevealJsHtml, generatePdfFromHtml } from "./services/exportService";
-import { presentationSchema } from "@shared/schema";
-import multer, { FileFilterCallback } from "multer";
-import { Request } from "express";
+import { AnalyticsService } from "./services/analyticsService";
+import { SlackService } from "./services/slackService";
+import { 
+  insertSentimentSchema, 
+  insertRecognitionSchema, 
+  insertSurveySchema,
+  insertSurveyResponseSchema,
+  insertMilestoneSchema,
+  insertAlertConfigSchema,
+  slackEventSchema 
+} from "@/shared/schema";
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-  fileFilter: (req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-    const allowedTypes = ['text/plain', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-    cb(null, allowedTypes.includes(file.mimetype));
+const router = Router();
+const analyticsService = new AnalyticsService();
+const slackService = new SlackService();
+
+// Helper function for error handling
+const asyncHandler = (fn: Function) => (req: any, res: any, next: any) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+// Analytics endpoints
+router.get('/api/analytics/metrics', asyncHandler(async (req: any, res: any) => {
+  const department = req.query.department as string;
+  const period = req.query.period as 'daily' | 'weekly' | 'monthly' | 'quarterly' || 'weekly';
+  
+  const metrics = await analyticsService.calculateEngagementMetrics(department, period);
+  res.json(metrics);
+}));
+
+router.get('/api/analytics/trends', asyncHandler(async (req: any, res: any) => {
+  const department = req.query.department as string;
+  const days = parseInt(req.query.days as string) || 30;
+  
+  const trends = await storage.getSentimentTrends(department, days);
+  res.json(trends);
+}));
+
+router.get('/api/analytics/keywords', asyncHandler(async (req: any, res: any) => {
+  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : undefined;
+  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : undefined;
+  
+  const keywords = await storage.getKeywordAnalysis(startDate, endDate);
+  res.json(keywords);
+}));
+
+router.get('/api/analytics/department-comparison', asyncHandler(async (req: any, res: any) => {
+  const comparison = await storage.getDepartmentComparison();
+  res.json(comparison);
+}));
+
+router.get('/api/analytics/burnout-alerts', asyncHandler(async (req: any, res: any) => {
+  const department = req.query.department as string;
+  const alerts = await analyticsService.detectBurnoutSignals(undefined, department);
+  res.json(alerts);
+}));
+
+// User endpoints
+router.get('/api/users', asyncHandler(async (req: any, res: any) => {
+  const department = req.query.department as string;
+  const users = department 
+    ? await storage.getUsersByDepartment(department)
+    : await storage.getUsers();
+  res.json(users);
+}));
+
+router.get('/api/users/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  const user = await storage.getUserById(id);
+  
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
   }
+  
+  res.json(user);
+}));
+
+router.put('/api/users/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  const updates = req.body;
+  
+  try {
+    const user = await storage.updateUser(id, updates);
+    res.json(user);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+}));
+
+// Sentiment endpoints
+router.post('/api/sentiment', asyncHandler(async (req: any, res: any) => {
+  const validatedData = insertSentimentSchema.parse(req.body);
+  const entry = await storage.createSentimentEntry(validatedData);
+  res.json(entry);
+}));
+
+router.get('/api/sentiment', asyncHandler(async (req: any, res: any) => {
+  const userId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
+  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : undefined;
+  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : undefined;
+  
+  const entries = await storage.getSentimentEntries(userId, startDate, endDate);
+  res.json(entries);
+}));
+
+// Recognition endpoints
+router.post('/api/recognition', asyncHandler(async (req: any, res: any) => {
+  const validatedData = insertRecognitionSchema.parse(req.body);
+  const entry = await storage.createRecognitionEntry(validatedData);
+  res.json(entry);
+}));
+
+router.get('/api/recognition', asyncHandler(async (req: any, res: any) => {
+  const userId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
+  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : undefined;
+  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : undefined;
+  
+  const entries = await storage.getRecognitionEntries(userId, startDate, endDate);
+  res.json(entries);
+}));
+
+router.get('/api/recognition/stats/:userId', asyncHandler(async (req: any, res: any) => {
+  const userId = parseInt(req.params.userId);
+  const stats = await storage.getRecognitionStats(userId);
+  res.json(stats);
+}));
+
+// Survey endpoints
+router.post('/api/surveys', asyncHandler(async (req: any, res: any) => {
+  const validatedData = insertSurveySchema.parse(req.body);
+  const survey = await storage.createSurvey(validatedData);
+  res.json(survey);
+}));
+
+router.get('/api/surveys', asyncHandler(async (req: any, res: any) => {
+  const isActive = req.query.active === 'true' ? true : req.query.active === 'false' ? false : undefined;
+  const surveys = await storage.getSurveys(isActive);
+  res.json(surveys);
+}));
+
+router.get('/api/surveys/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  const survey = await storage.getSurveyById(id);
+  
+  if (!survey) {
+    return res.status(404).json({ error: 'Survey not found' });
+  }
+  
+  res.json(survey);
+}));
+
+router.put('/api/surveys/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  const updates = req.body;
+  
+  try {
+    const survey = await storage.updateSurvey(id, updates);
+    res.json(survey);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+}));
+
+router.post('/api/surveys/:id/responses', asyncHandler(async (req: any, res: any) => {
+  const surveyId = parseInt(req.params.id);
+  const responseData = { ...req.body, surveyId };
+  
+  const validatedData = insertSurveyResponseSchema.parse(responseData);
+  const response = await storage.createSurveyResponse(validatedData);
+  res.json(response);
+}));
+
+router.get('/api/surveys/:id/responses', asyncHandler(async (req: any, res: any) => {
+  const surveyId = parseInt(req.params.id);
+  const responses = await storage.getSurveyResponses(surveyId);
+  res.json(responses);
+}));
+
+// Milestone endpoints
+router.post('/api/milestones', asyncHandler(async (req: any, res: any) => {
+  const validatedData = insertMilestoneSchema.parse(req.body);
+  const milestone = await storage.createMilestone(validatedData);
+  res.json(milestone);
+}));
+
+router.get('/api/milestones', asyncHandler(async (req: any, res: any) => {
+  const userId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
+  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : undefined;
+  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : undefined;
+  
+  const milestones = await storage.getMilestones(userId, startDate, endDate);
+  res.json(milestones);
+}));
+
+router.put('/api/milestones/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  const updates = req.body;
+  
+  try {
+    const milestone = await storage.updateMilestone(id, updates);
+    res.json(milestone);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+}));
+
+// Alert configuration endpoints
+router.post('/api/alerts', asyncHandler(async (req: any, res: any) => {
+  const validatedData = insertAlertConfigSchema.parse(req.body);
+  const alert = await storage.createAlertConfig(validatedData);
+  res.json(alert);
+}));
+
+router.get('/api/alerts', asyncHandler(async (req: any, res: any) => {
+  const alerts = await storage.getAlertConfigs();
+  res.json(alerts);
+}));
+
+router.put('/api/alerts/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  const updates = req.body;
+  
+  try {
+    const alert = await storage.updateAlertConfig(id, updates);
+    res.json(alert);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+}));
+
+router.delete('/api/alerts/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  await storage.deleteAlertConfig(id);
+  res.status(204).send();
+}));
+
+// Emoji mapping endpoints
+router.get('/api/emoji-mappings', asyncHandler(async (req: any, res: any) => {
+  const mappings = await storage.getEmojiMappings();
+  res.json(mappings);
+}));
+
+router.put('/api/emoji-mappings/:emoji', asyncHandler(async (req: any, res: any) => {
+  const emoji = decodeURIComponent(req.params.emoji);
+  const { sentiment, category } = req.body;
+  
+  if (typeof sentiment !== 'number' || typeof category !== 'string') {
+    return res.status(400).json({ error: 'Invalid sentiment or category' });
+  }
+  
+  const mapping = await storage.updateEmojiMapping(emoji, sentiment, category);
+  res.json(mapping);
+}));
+
+// Weekly reports
+router.get('/api/reports/weekly', asyncHandler(async (req: any, res: any) => {
+  const department = req.query.department as string;
+  const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+  
+  const reports = await storage.getWeeklyReports(department, limit);
+  res.json(reports);
+}));
+
+router.post('/api/reports/weekly/generate', asyncHandler(async (req: any, res: any) => {
+  const { department } = req.body;
+  
+  if (!department) {
+    return res.status(400).json({ error: 'Department is required' });
+  }
+  
+  const report = await analyticsService.generateWeeklyReport(department);
+  
+  // Save the report
+  await storage.createWeeklyReport({
+    department,
+    team: null,
+    weekStart: new Date(report.period.start),
+    weekEnd: new Date(report.period.end),
+    metrics: report.summary,
+    insights: report.insights,
+    coachingTips: report.coachingTips,
+    trendAnalysis: report.trends,
+    keyHighlights: report.keyEvents,
+    isGenerated: true,
+    sentAt: null,
+  });
+  
+  res.json(report);
+}));
+
+// Wellness nudges
+router.get('/api/wellness/nudges', asyncHandler(async (req: any, res: any) => {
+  const nudges = await storage.getPendingWellnessNudges();
+  res.json(nudges);
+}));
+
+router.put('/api/wellness/nudges/:id/sent', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  await storage.markNudgeAsSent(id);
+  res.status(204).send();
+}));
+
+// Integration endpoints
+router.get('/api/integrations', asyncHandler(async (req: any, res: any) => {
+  const type = req.query.type as string;
+  const integrations = await storage.getIntegrations(type);
+  res.json(integrations);
+}));
+
+router.post('/api/integrations', asyncHandler(async (req: any, res: any) => {
+  const { type, name, config, settings } = req.body;
+  
+  const integration = await storage.createIntegration({
+    type,
+    name,
+    config,
+    settings,
+    isActive: true,
+    lastSync: null,
+    syncErrors: null,
+  });
+  
+  res.json(integration);
+}));
+
+router.put('/api/integrations/:id', asyncHandler(async (req: any, res: any) => {
+  const id = parseInt(req.params.id);
+  const updates = req.body;
+  
+  try {
+    const integration = await storage.updateIntegration(id, updates);
+    res.json(integration);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+}));
+
+// Slack webhook endpoints
+router.post('/api/slack/events', asyncHandler(async (req: any, res: any) => {
+  // Slack URL verification
+  if (req.body.type === 'url_verification') {
+    return res.json({ challenge: req.body.challenge });
+  }
+  
+  // Process Slack events
+  if (req.body.event) {
+    try {
+      const event = slackEventSchema.parse(req.body.event);
+      await slackService.processSlackMessage(event);
+    } catch (error) {
+      console.error('Error processing Slack event:', error);
+    }
+  }
+  
+  res.status(200).json({ status: 'ok' });
+}));
+
+router.post('/api/slack/survey/:surveyId', asyncHandler(async (req: any, res: any) => {
+  const surveyId = parseInt(req.params.surveyId);
+  const { channelId } = req.body;
+  
+  await slackService.sendPulseSurvey(channelId, surveyId);
+  res.json({ success: true });
+}));
+
+router.post('/api/slack/digest', asyncHandler(async (req: any, res: any) => {
+  const { department } = req.body;
+  
+  const digest = await slackService.generateWeeklyDigest(department);
+  res.json(digest);
+}));
+
+// Workload tracking
+router.get('/api/workload', asyncHandler(async (req: any, res: any) => {
+  const userId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
+  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : undefined;
+  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : undefined;
+  
+  const entries = await storage.getWorkloadEntries(userId, startDate, endDate);
+  res.json(entries);
+}));
+
+router.post('/api/workload', asyncHandler(async (req: any, res: any) => {
+  const entry = await storage.createWorkloadEntry(req.body);
+  res.json(entry);
+}));
+
+// Company configuration
+router.get('/api/config', asyncHandler(async (req: any, res: any) => {
+  const config = await storage.getCompanyConfig();
+  res.json(config || {
+    id: 1,
+    companyName: 'Your Company',
+    primaryColor: '#6366f1',
+    secondaryColor: '#8b5cf6',
+    logo: null,
+    timezone: 'UTC',
+    workingHours: {},
+    reportTemplate: {},
+    features: {},
+  });
+}));
+
+router.put('/api/config', asyncHandler(async (req: any, res: any) => {
+  const config = await storage.updateCompanyConfig(req.body);
+  res.json(config);
+}));
+
+// Dashboard data endpoint (aggregated data for main dashboard)
+router.get('/api/dashboard', asyncHandler(async (req: any, res: any) => {
+  const department = req.query.department as string;
+  
+  const [
+    metrics,
+    burnoutAlerts,
+    recentMilestones,
+    recentRecognition,
+    activeSurveys,
+  ] = await Promise.all([
+    analyticsService.calculateEngagementMetrics(department, 'weekly'),
+    analyticsService.detectBurnoutSignals(undefined, department),
+    storage.getMilestones(undefined, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)),
+    storage.getRecognitionEntries(undefined, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)),
+    storage.getSurveys(true),
+  ]);
+  
+  res.json({
+    metrics,
+    alerts: {
+      burnout: burnoutAlerts.length,
+      milestones: recentMilestones.filter(m => !m.isNotified).length,
+    },
+    activity: {
+      milestones: recentMilestones.slice(0, 5),
+      recognition: recentRecognition.slice(0, 5),
+    },
+    surveys: activeSurveys.slice(0, 3),
+  });
+}));
+
+// AI-powered endpoints
+router.post('/api/ai/analyze-message', asyncHandler(async (req: any, res: any) => {
+  const { message, language } = req.body;
+  
+  if (!message) {
+    return res.status(400).json({ error: 'Message is required' });
+  }
+  
+  const analysis = await slackService.analyzeSentiment(message, language);
+  res.json(analysis);
+}));
+
+router.post('/api/ai/coaching-tips', asyncHandler(async (req: any, res: any) => {
+  const { department, metrics } = req.body;
+  
+  // This would generate coaching tips based on current metrics
+  const tips = [
+    { category: 'Communication', tip: 'Schedule regular one-on-ones with team members', priority: 'high' },
+    { category: 'Recognition', tip: 'Implement peer recognition program', priority: 'medium' },
+    { category: 'Wellness', tip: 'Monitor team workload distribution', priority: 'high' },
+  ];
+  
+  res.json(tips);
+}));
+
+// Health check endpoint
+router.get('/api/health', (req: any, res: any) => {
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    services: {
+      storage: 'connected',
+      openai: process.env.OPENAI_API_KEY ? 'configured' : 'missing',
+    }
+  });
 });
 
-export async function registerRoutes(app: Express): Promise<Server> {
+// Error handling middleware
+router.use((error: any, req: any, res: any, next: any) => {
+  console.error('API Error:', error);
   
-  // Generate slide deck from transcript
-  app.post("/api/generate-slides", async (req, res) => {
-    try {
-      const { transcript, targetSlides = 5, theme = "simple" } = req.body;
-      
-      if (!transcript || transcript.length < 50) {
-        return res.status(400).json({ 
-          message: "Transcript is required and must be at least 50 characters long" 
-        });
-      }
-
-      const presentationData = await generateSlideDecksFromTranscript(
-        transcript, 
-        targetSlides, 
-        theme
-      );
-
-      // Save to storage
-      const savedPresentation = await storage.createPresentation({
-        title: presentationData.title,
-        subtitle: presentationData.subtitle || null,
-        theme: presentationData.theme,
-        transcript,
-        slideData: presentationData
-      });
-
-      res.json({ 
-        success: true, 
-        presentation: presentationData,
-        id: savedPresentation.id
-      });
-    } catch (error) {
-      console.error("Error generating slides:", error);
-      
-      // Provide helpful error messages for common issues
-      let errorMessage = "Failed to generate slides";
-      let statusCode = 500;
-      
-      if (error instanceof Error) {
-        if (error.message.includes('quota') || error.message.includes('429')) {
-          errorMessage = "OpenAI API quota exceeded. Please add billing to your OpenAI account at https://platform.openai.com/settings/organization/billing";
-          statusCode = 402; // Payment Required
-        } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
-          errorMessage = "Invalid OpenAI API key. Please check your API key configuration.";
-          statusCode = 401;
-        } else {
-          errorMessage = error.message;
-        }
-      }
-      
-      res.status(statusCode).json({ 
-        message: errorMessage,
-        type: error instanceof Error && error.message.includes('quota') ? 'quota_exceeded' : 'generation_error'
-      });
-    }
+  if (error.name === 'ZodError') {
+    return res.status(400).json({
+      error: 'Validation failed',
+      details: error.errors,
+    });
+  }
+  
+  res.status(500).json({
+    error: 'Internal server error',
+    message: error.message,
   });
+});
 
-  // Upload and process transcript file
-  app.post("/api/upload-transcript", upload.single('transcript'), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
-      }
-
-      let transcript = "";
-      const fileBuffer = req.file.buffer;
-      
-      // Simple text extraction (for .txt files)
-      if (req.file.mimetype === 'text/plain') {
-        transcript = fileBuffer.toString('utf-8');
-      } else {
-        // For PDF/DOCX files, you would need additional libraries like pdf-parse or mammoth
-        // For now, return an error for unsupported formats
-        return res.status(400).json({ 
-          message: "Currently only .txt files are supported. PDF and DOCX support coming soon." 
-        });
-      }
-
-      if (transcript.length < 50) {
-        return res.status(400).json({ 
-          message: "Transcript content is too short. Must be at least 50 characters." 
-        });
-      }
-
-      res.json({ success: true, transcript });
-    } catch (error) {
-      console.error("Error processing file:", error);
-      res.status(500).json({ message: "Failed to process uploaded file" });
-    }
-  });
-
-  // Export presentation as HTML
-  app.get("/api/export/html/:id", async (req, res) => {
-    try {
-      const presentation = await storage.getPresentation(req.params.id);
-      if (!presentation) {
-        return res.status(404).json({ message: "Presentation not found" });
-      }
-
-      const htmlContent = generateRevealJsHtml(presentation.slideData as any);
-      
-      res.setHeader('Content-Type', 'text/html');
-      res.setHeader('Content-Disposition', `attachment; filename="${presentation.title}.html"`);
-      res.send(htmlContent);
-    } catch (error) {
-      console.error("Error exporting HTML:", error);
-      res.status(500).json({ message: "Failed to export presentation as HTML" });
-    }
-  });
-
-  // Export presentation as PDF
-  app.get("/api/export/pdf/:id", async (req, res) => {
-    try {
-      const presentation = await storage.getPresentation(req.params.id);
-      if (!presentation) {
-        return res.status(404).json({ message: "Presentation not found" });
-      }
-
-      const htmlContent = generateRevealJsHtml(presentation.slideData as any);
-      const pdfBuffer = await generatePdfFromHtml(htmlContent);
-      
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${presentation.title}.pdf"`);
-      res.send(pdfBuffer);
-    } catch (error) {
-      console.error("Error exporting PDF:", error);
-      res.status(500).json({ message: "Failed to export presentation as PDF" });
-    }
-  });
-
-  // Export presentation as JSON
-  app.get("/api/export/json/:id", async (req, res) => {
-    try {
-      const presentation = await storage.getPresentation(req.params.id);
-      if (!presentation) {
-        return res.status(404).json({ message: "Presentation not found" });
-      }
-
-      res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Content-Disposition', `attachment; filename="${presentation.title}.json"`);
-      res.json(presentation.slideData);
-    } catch (error) {
-      console.error("Error exporting JSON:", error);
-      res.status(500).json({ message: "Failed to export presentation as JSON" });
-    }
-  });
-
-  // Validate slide deck JSON
-  app.post("/api/validate-slides", async (req, res) => {
-    try {
-      const validatedData = presentationSchema.parse(req.body);
-      res.json({ valid: true, data: validatedData });
-    } catch (error) {
-      res.status(400).json({ 
-        valid: false, 
-        errors: error instanceof Error ? error.message : "Invalid slide deck format" 
-      });
-    }
-  });
-
-  const httpServer = createServer(app);
-  return httpServer;
-}
+export default router;
