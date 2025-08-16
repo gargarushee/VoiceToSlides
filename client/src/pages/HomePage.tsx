@@ -14,11 +14,12 @@ import { apiRequest } from '@/lib/queryClient';
 
 const themes = [
   { value: 'simple', label: '✨ Simple (Default)' },
+  { value: 'professional', label: '💼 Professional' },
+  { value: 'fun', label: '🎉 Fun' },
+  { value: 'comic', label: '💬 Comic' },
   { value: 'black', label: '🌙 Black' },
   { value: 'white', label: '☀️ White' },
   { value: 'league', label: '🎯 League' },
-  { value: 'beige', label: '📜 Beige' },
-  { value: 'serif', label: '📖 Serif' },
   { value: 'night', label: '🌃 Night' },
   { value: 'solarized', label: '🌅 Solarized' },
 ];
@@ -26,7 +27,8 @@ const themes = [
 const formats = [
   { value: 'html', label: 'HTML Presentation', icon: FileText },
   { value: 'pdf', label: 'PDF Document', icon: Download },
-  { value: 'both', label: 'Both Formats', icon: Sparkles },
+  { value: 'pptx', label: 'PowerPoint (PPTX)', icon: Sparkles },
+  { value: 'all', label: 'All Formats (HTML + PDF + PPTX)', icon: Upload },
 ];
 
 export default function HomePage() {

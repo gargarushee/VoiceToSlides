@@ -5,6 +5,7 @@ import { storage } from './storage';
 import { TranscriptionService } from './services/transcriptionService';
 import { SlideGeneratorService } from './services/slideGenerator';
 import { RenderService } from './services/renderService';
+import { PptxGeneratorService } from './services/pptxGenerator';
 import { createJobSchema } from '@shared/schema';
 import path from 'path';
 import fs from 'fs';
@@ -13,6 +14,7 @@ const router = Router();
 const transcriptionService = new TranscriptionService();
 const slideGeneratorService = new SlideGeneratorService();
 const renderService = new RenderService();
+const pptxGeneratorService = new PptxGeneratorService();
 
 // Configure multer for file uploads
 const upload = multer({
@@ -60,6 +62,9 @@ router.post('/api/jobs', upload.single('audio'), async (req, res) => {
     // Create job
     const job = await storage.createJob(options);
     
+    // Update job with theme
+    await storage.updateJob(job.id, { theme: options.theme });
+    
     // Create a properly named file for OpenAI
     const originalName = req.file.originalname;
     const extension = path.extname(originalName).toLowerCase();
@@ -104,6 +109,7 @@ router.get('/api/jobs/:id', async (req, res) => {
       transcript: job.transcript,
       error: job.error,
       progress: getProgressPercentage(job.status),
+      theme: job.theme || 'simple',
     };
 
     res.json(response);
@@ -184,14 +190,25 @@ async function processAudioJob(
     await storage.updateJob(jobId, { status: 'rendering' });
 
     // Render outputs based on format
-    const results: { htmlUrl?: string; pdfUrl?: string } = {};
+    const results: { htmlUrl?: string; pdfUrl?: string; pptxUrl?: string; slides?: any[] } = {};
 
-    if (options.format === 'html' || options.format === 'both') {
+    // Include slide data for preview
+    results.slides = presentationData.slides;
+
+    if (options.format === 'html' || options.format === 'both' || options.format === 'all') {
       results.htmlUrl = await renderService.renderHTML(presentationData);
     }
 
-    if (options.format === 'pdf' || options.format === 'both') {
+    if (options.format === 'pdf' || options.format === 'both' || options.format === 'all') {
       results.pdfUrl = await renderService.renderPDF(presentationData);
+    }
+
+    if (options.format === 'pptx' || options.format === 'all') {
+      results.pptxUrl = await pptxGeneratorService.generatePptx({
+        slides: presentationData.slides,
+        title: `AI-Generated Presentation - ${new Date().toLocaleDateString()}`,
+        theme: options.theme
+      });
     }
 
     // Mark job as done

@@ -4,20 +4,20 @@ import { z } from "zod";
 export const slideSchema = z.object({
   title: z.string(),
   bullets: z.array(z.string()).max(6), // Max 6 bullets per slide
-  notes: z.string(), // Speaker notes (1-3 sentences)
+  speakerNotes: z.string(), // Speaker notes (1-3 sentences)
 });
 
 export const presentationSchema = z.object({
   title: z.string(),
   subtitle: z.string().optional(),
-  theme: z.enum(['black', 'white', 'league', 'beige', 'night', 'serif', 'simple', 'solarized']).default('simple'),
+  theme: z.enum(['simple', 'professional', 'fun', 'comic', 'black', 'white', 'league', 'night', 'solarized']).default('simple'),
   slides: z.array(slideSchema).min(5), // Minimum 5 slides
 });
 
 export const jobOptionsSchema = z.object({
-  format: z.enum(['html', 'pdf', 'both']).default('html'),
+  format: z.enum(['html', 'pdf', 'pptx', 'both', 'all']).default('html'),
   minSlides: z.number().min(5).default(5),
-  theme: z.enum(['black', 'white', 'league', 'beige', 'night', 'serif', 'simple', 'solarized']).default('simple'),
+  theme: z.enum(['simple', 'professional', 'fun', 'comic', 'black', 'white', 'league', 'night', 'solarized']).default('simple'),
 });
 
 export const jobSchema = z.object({
@@ -25,9 +25,12 @@ export const jobSchema = z.object({
   status: z.enum(['queued', 'processing', 'transcribing', 'generating', 'rendering', 'done', 'error']),
   transcript: z.string().optional(),
   presentationData: presentationSchema.optional(),
+  theme: z.string().optional(),
   results: z.object({
     htmlUrl: z.string().optional(),
     pdfUrl: z.string().optional(),
+    pptxUrl: z.string().optional(),
+    slides: z.array(slideSchema).optional(),
   }).optional(),
   error: z.string().optional(),
   createdAt: z.date(),
@@ -54,10 +57,13 @@ export const jobStatusResponseSchema = z.object({
   results: z.object({
     htmlUrl: z.string().optional(),
     pdfUrl: z.string().optional(),
+    pptxUrl: z.string().optional(),
+    slides: z.array(slideSchema).optional(),
   }).optional(),
   transcript: z.string().optional(),
   error: z.string().optional(),
   progress: z.number().optional(),
+  theme: z.string().optional(),
 });
 
 export type JobResponse = z.infer<typeof jobResponseSchema>;

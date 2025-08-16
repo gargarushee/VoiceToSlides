@@ -16,6 +16,18 @@ SlideGen AI is a speech-to-slides application that transforms 3-minute audio rec
 ✓ Added comprehensive frontend with audio recording, job tracking, and download functionality
 ✓ Designed clean gradient UI with glass effects and responsive layout
 
+## Enhanced Features Added (Latest)
+
+✓ Advanced FFmpeg audio conversion supporting multiple formats (MP3, WAV, OGG, WebM, M4A, FLAC)
+✓ Lottie animations and enhanced ProcessingAnimation component with step-by-step progress
+✓ Dynamic slide preview with carousel navigation using SlidePreview component
+✓ PPTX generation using PptxGenJS for PowerPoint-compatible downloads
+✓ Enhanced theme options including Professional, Fun, and Comic themes
+✓ Automatic emoji mapping for slide bullet points based on keywords
+✓ Multiple download formats: HTML, PDF, PPTX, and "All Formats" option
+✓ Real-time progress feedback with "Analyzing your words..." and "Crafting slides..." messages
+✓ Improved mobile-responsive design and accessibility features
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
