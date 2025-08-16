@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Mic, Upload, Sparkles, FileText, Download } from 'lucide-react';
 import AudioRecorder from '@/components/AudioRecorder';
+import AudioConverter from '@/components/AudioConverter';
 import { apiRequest } from '@/lib/queryClient';
 
 const themes = [
@@ -32,6 +33,7 @@ export default function HomePage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [needsConversion, setNeedsConversion] = useState<File | null>(null);
   const [options, setOptions] = useState({
     format: 'html',
     theme: 'simple',
@@ -90,8 +92,43 @@ export default function HomePage() {
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      setAudioFile(file);
+      // Check if file needs conversion
+      const supportedMimeTypes = ['audio/mpeg', 'audio/mp3'];
+      const supportedExtensions = ['.mp3'];
+      const fileExt = file.name.toLowerCase().split('.').pop();
+      
+      const isSupported = supportedMimeTypes.includes(file.type) || 
+                         supportedExtensions.includes(`.${fileExt}`);
+      
+      if (isSupported) {
+        setAudioFile(file);
+        setNeedsConversion(null);
+      } else {
+        // File needs conversion
+        setNeedsConversion(file);
+        setAudioFile(null);
+        toast({
+          title: 'Audio Conversion Required',
+          description: `${file.name} will be converted to MP3 format for processing.`,
+        });
+      }
     }
+  };
+
+  const handleConversionComplete = (convertedFile: File) => {
+    setAudioFile(convertedFile);
+    setNeedsConversion(null);
+    toast({
+      title: 'Conversion Complete',
+      description: 'Your audio file is now ready for processing.',
+    });
+  };
+
+  const handleConversionCancel = () => {
+    setNeedsConversion(null);
+    // Reset file input
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    if (fileInput) fileInput.value = '';
   };
 
   return (
@@ -109,51 +146,63 @@ export default function HomePage() {
         </p>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-2">
-        {/* Audio Input Section */}
-        <Card className="glass-effect border-white/20">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Mic className="h-5 w-5" />
-              Audio Input
-            </CardTitle>
-            <CardDescription>
-              Record your presentation or upload an audio file
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <AudioRecorder onRecordingComplete={setAudioFile} />
-            
-            <div className="text-center text-sm text-muted-foreground">or</div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="audio-upload">Upload Audio File</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="audio-upload"
-                  type="file"
-                  accept="audio/*"
-                  onChange={handleFileUpload}
-                  className="flex-1"
-                  data-testid="input-audio-upload"
-                />
-                <Button variant="outline" size="icon" asChild>
-                  <label htmlFor="audio-upload" className="cursor-pointer">
-                    <Upload className="h-4 w-4" />
-                  </label>
-                </Button>
-              </div>
-            </div>
-
-            {audioFile && (
-              <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm text-green-700">
-                  📎 {audioFile.name} ({(audioFile.size / 1024 / 1024).toFixed(1)} MB)
+      {needsConversion ? (
+        <div className="mb-8">
+          <AudioConverter
+            file={needsConversion}
+            onConversionComplete={handleConversionComplete}
+            onCancel={handleConversionCancel}
+          />
+        </div>
+      ) : (
+        <div className="grid gap-8 md:grid-cols-2">
+          {/* Audio Input Section */}
+          <Card className="glass-effect border-white/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mic className="h-5 w-5" />
+                Audio Input
+              </CardTitle>
+              <CardDescription>
+                Record your presentation or upload an audio file (MP3, WAV, OGG, WebM, M4A)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <AudioRecorder onRecordingComplete={setAudioFile} />
+              
+              <div className="text-center text-sm text-muted-foreground">or</div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="audio-upload">Upload Audio File</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="audio-upload"
+                    type="file"
+                    accept="audio/*"
+                    onChange={handleFileUpload}
+                    className="flex-1"
+                    data-testid="input-audio-upload"
+                  />
+                  <Button variant="outline" size="icon" asChild>
+                    <label htmlFor="audio-upload" className="cursor-pointer">
+                      <Upload className="h-4 w-4" />
+                    </label>
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Supports: MP3, WAV, OGG, WebM, M4A, FLAC (auto-converts to MP3 if needed)
                 </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              {audioFile && (
+                <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg">
+                  <p className="text-sm text-green-700 dark:text-green-300">
+                    📎 {audioFile.name} ({(audioFile.size / 1024 / 1024).toFixed(1)} MB)
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
         {/* Options Section */}
         <Card className="glass-effect border-white/20">
@@ -225,34 +274,36 @@ export default function HomePage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+        </div>
+      )}
 
-      {/* Action Section */}
-      <div className="mt-8 text-center">
-        <Button
-          onClick={handleSubmit}
-          disabled={!audioFile || createJobMutation.isPending}
-          size="lg"
-          className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-6 text-lg font-medium"
-          data-testid="button-generate"
-        >
-          {createJobMutation.isPending ? (
-            <>
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2" />
-              Creating Presentation...
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-5 w-5 mr-2" />
-              Generate Presentation
-            </>
-          )}
-        </Button>
-        
-        <p className="text-sm text-muted-foreground mt-4">
-          Processing typically takes 1-2 minutes depending on audio length
-        </p>
-      </div>
+      {!needsConversion && (
+        <div className="mt-8 text-center">
+          <Button
+            onClick={handleSubmit}
+            disabled={!audioFile || createJobMutation.isPending}
+            size="lg"
+            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-6 text-lg font-medium"
+            data-testid="button-generate"
+          >
+            {createJobMutation.isPending ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2" />
+                Creating Presentation...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-5 w-5 mr-2" />
+                Generate Presentation
+              </>
+            )}
+          </Button>
+          
+          <p className="text-sm text-muted-foreground mt-4">
+            Processing typically takes 1-2 minutes depending on audio length
+          </p>
+        </div>
+      )}
     </div>
   );
 }
