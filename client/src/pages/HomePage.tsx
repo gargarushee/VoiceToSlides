@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation } from 'wouter';
+import { useLocation, Link } from 'wouter';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Mic, Upload, Sparkles, FileText, Download } from 'lucide-react';
+import { Mic, Upload, Sparkles, FileText, Download, HelpCircle } from 'lucide-react';
 import AudioRecorder from '@/components/AudioRecorder';
 import AudioConverter from '@/components/AudioConverter';
 import { apiRequest } from '@/lib/queryClient';
@@ -136,16 +136,27 @@ export default function HomePage() {
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <div className="text-center mb-12">
-        <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
-          <Sparkles className="h-8 w-8 text-blue-600" />
-          <h1 className="text-4xl font-bold">SlideGen AI</h1>
+        <div className="flex justify-between items-start mb-6">
+          <div className="invisible w-24"></div>
+          <div className="flex-1">
+            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
+              <Sparkles className="h-8 w-8 text-blue-600" />
+              <h1 className="text-4xl font-bold">SlideGen AI</h1>
+            </div>
+            <p className="text-xl text-muted-foreground mb-2">
+              Transform your voice into professional presentations
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Record or upload up to 3 minutes of audio and get a polished slide deck with speaker notes
+            </p>
+          </div>
+          <Link href="/how-to">
+            <Button variant="outline" className="glass-effect border-purple-200 hover:bg-purple-50 transition-all duration-300" data-testid="button-how-to">
+              <HelpCircle className="mr-2 h-4 w-4" />
+              How to Use
+            </Button>
+          </Link>
         </div>
-        <p className="text-xl text-muted-foreground mb-2">
-          Transform your voice into professional presentations
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Record or upload up to 3 minutes of audio and get a polished slide deck with speaker notes
-        </p>
       </div>
 
       {needsConversion ? (
