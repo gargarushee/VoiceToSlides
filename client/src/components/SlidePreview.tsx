@@ -19,6 +19,9 @@ interface SlidePreviewProps {
     html?: string;
     pdf?: string;
     pptx?: string;
+    speakerNotesUrl?: string;
+    speakerNotesTextUrl?: string;
+    bundleUrl?: string;
   };
 }
 
@@ -279,6 +282,64 @@ export default function SlidePreview({ slides, theme, onDownload, downloadUrls }
               </div>
             </Button>
           </div>
+
+          {/* Speaker Notes Downloads */}
+          {(downloadUrls?.speakerNotesUrl || downloadUrls?.speakerNotesTextUrl) && (
+            <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Speaker Notes Downloads
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {downloadUrls?.speakerNotesUrl && (
+                  <Button
+                    onClick={() => window.open(downloadUrls.speakerNotesUrl, '_blank')}
+                    className="flex items-center justify-center gap-2 h-10"
+                    variant="outline"
+                    size="sm"
+                  >
+                    <Download className="h-4 w-4" />
+                    <div className="text-left">
+                      <div className="font-medium text-xs">Speaker Notes (MD)</div>
+                      <div className="text-xs opacity-70">Markdown format</div>
+                    </div>
+                  </Button>
+                )}
+                
+                {downloadUrls?.speakerNotesTextUrl && (
+                  <Button
+                    onClick={() => window.open(downloadUrls.speakerNotesTextUrl, '_blank')}
+                    className="flex items-center justify-center gap-2 h-10"
+                    variant="outline"
+                    size="sm"
+                  >
+                    <Download className="h-4 w-4" />
+                    <div className="text-left">
+                      <div className="font-medium text-xs">Speaker Notes (TXT)</div>
+                      <div className="text-xs opacity-70">Plain text format</div>
+                    </div>
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Complete Bundle Download */}
+          {downloadUrls?.bundleUrl && (
+            <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <Button
+                onClick={() => window.open(downloadUrls.bundleUrl, '_blank')}
+                className="w-full flex items-center justify-center gap-2 h-12 bg-gradient-to-r from-green-500 to-pink-400 hover:from-green-600 hover:to-pink-500 text-white"
+                size="lg"
+              >
+                <Download className="h-5 w-5" />
+                <div className="text-center">
+                  <div className="font-semibold">Download Complete Bundle</div>
+                  <div className="text-xs opacity-90">ZIP with all files + speaker notes</div>
+                </div>
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

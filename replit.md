@@ -16,6 +16,19 @@ SlideGen AI is a speech-to-slides application that transforms 3-minute audio rec
 ✓ Added comprehensive frontend with audio recording, job tracking, and download functionality
 ✓ Designed clean gradient UI with glass effects and responsive layout
 
+## Latest Speaker Notes Enhancements (August 16, 2025)
+
+✓ Enhanced speaker notes generation with conversational style and engaging content
+✓ Improved AI prompts to include fun facts, examples, and analogies in notes (max 100 words per slide)
+✓ Created dedicated SpeakerNotesService for generating separate markdown and text files
+✓ Built SpeakerNotesViewer component with expandable preview and navigation
+✓ Added speaker notes file downloads in both Markdown (.md) and plain text (.txt) formats
+✓ Implemented BundleService for creating comprehensive ZIP packages with all presentation files
+✓ Added complete bundle download option combining PPTX, HTML, PDF, and speaker notes files
+✓ Enhanced error handling with graceful fallbacks when speaker notes generation fails
+✓ Updated UI to conditionally show speaker notes sections and download options
+✓ Integrated speaker notes toggle in options with clear user guidance
+
 ## Enhanced Features Added (Latest)
 
 ✓ Advanced FFmpeg audio conversion supporting multiple formats (MP3, WAV, OGG, WebM, M4A, FLAC)

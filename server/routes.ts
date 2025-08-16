@@ -6,6 +6,8 @@ import { TranscriptionService } from './services/transcriptionService';
 import { SlideGeneratorService } from './services/slideGenerator';
 import { RenderService } from './services/renderService';
 import { PptxGeneratorService } from './services/pptxGenerator';
+import { SpeakerNotesService } from './services/speakerNotesService';
+import { BundleService } from './services/bundleService';
 import { createJobSchema } from '@shared/schema';
 import path from 'path';
 import fs from 'fs';
@@ -15,6 +17,8 @@ const transcriptionService = new TranscriptionService();
 const slideGeneratorService = new SlideGeneratorService();
 const renderService = new RenderService();
 const pptxGeneratorService = new PptxGeneratorService();
+const speakerNotesService = new SpeakerNotesService();
+const bundleService = new BundleService();
 
 // Configure multer for file uploads
 const upload = multer({
@@ -192,13 +196,32 @@ async function processAudioJob(
     await storage.updateJob(jobId, { status: 'rendering' });
 
     // Render outputs based on format
-    const results: { htmlUrl?: string; pdfUrl?: string; pptxUrl?: string; slides?: any[] } = {};
+    const results: { htmlUrl?: string; pdfUrl?: string; pptxUrl?: string; slides?: any[]; speakerNotesUrl?: string; speakerNotesTextUrl?: string; bundleUrl?: string } = {};
 
     // Include slide data for preview (ensure speaker notes are always strings)
     results.slides = presentationData.slides.map(slide => ({
       ...slide,
       speakerNotes: slide.speakerNotes || ''
     }));
+
+    // Generate speaker notes files if speaker notes are included
+    if (options.includeSpeakerNotes && presentationData.slides.some(slide => slide.speakerNotes)) {
+      try {
+        results.speakerNotesUrl = await speakerNotesService.generateNotesFile(
+          jobId, 
+          presentationData.slides, 
+          presentationData.title
+        );
+        results.speakerNotesTextUrl = await speakerNotesService.generateTextFile(
+          jobId, 
+          presentationData.slides, 
+          presentationData.title
+        );
+      } catch (error) {
+        console.error('Failed to generate speaker notes files:', error);
+        // Continue without speaker notes files
+      }
+    }
 
     if (options.format === 'html' || options.format === 'both' || options.format === 'all') {
       results.htmlUrl = await renderService.renderHTML(presentationData);
@@ -217,6 +240,28 @@ async function processAudioJob(
         title: `AI-Generated Presentation - ${new Date().toLocaleDateString()}`,
         theme: options.theme
       });
+    }
+
+    // Create presentation bundle if multiple formats are available
+    if (options.format === 'all' || (results.pptxUrl && (results.speakerNotesUrl || results.speakerNotesTextUrl))) {
+      try {
+        const bundleFiles = {
+          pptxPath: results.pptxUrl ? path.join(process.cwd(), 'public', results.pptxUrl) : undefined,
+          speakerNotesPath: results.speakerNotesUrl ? path.join(process.cwd(), 'public', results.speakerNotesUrl) : undefined,
+          speakerNotesTextPath: results.speakerNotesTextUrl ? path.join(process.cwd(), 'public', results.speakerNotesTextUrl) : undefined,
+          htmlPath: results.htmlUrl ? path.join(process.cwd(), 'public', results.htmlUrl) : undefined,
+          pdfPath: results.pdfUrl ? path.join(process.cwd(), 'public', results.pdfUrl) : undefined,
+        };
+
+        results.bundleUrl = await bundleService.createPresentationBundle(
+          jobId,
+          presentationData.title,
+          bundleFiles
+        );
+      } catch (error) {
+        console.error('Failed to create presentation bundle:', error);
+        // Continue without bundle
+      }
     }
 
     // Mark job as done

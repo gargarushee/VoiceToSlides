@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Download, AlertCircle, CheckCircle, Eye } from 'lucide-react';
 import ProcessingAnimation from '@/components/ProcessingAnimation';
 import SlidePreview from '@/components/SlidePreview';
+import SpeakerNotesViewer from '@/components/SpeakerNotesViewer';
 
 interface JobStatus {
   status: string;
@@ -245,7 +246,21 @@ export default function JobPage() {
             downloadUrls={{
               html: job.results.htmlUrl,
               pdf: job.results.pdfUrl,
-              pptx: job.results.pptxUrl
+              pptx: job.results.pptxUrl,
+              speakerNotesUrl: job.results.speakerNotesUrl,
+              speakerNotesTextUrl: job.results.speakerNotesTextUrl,
+              bundleUrl: job.results.bundleUrl
+            }}
+          />
+        )}
+
+        {/* Speaker Notes Viewer */}
+        {job.status === 'done' && job.results?.slides && (
+          <SpeakerNotesViewer 
+            slides={job.results.slides}
+            downloadUrls={{
+              speakerNotesUrl: job.results.speakerNotesUrl,
+              speakerNotesTextUrl: job.results.speakerNotesTextUrl
             }}
           />
         )}

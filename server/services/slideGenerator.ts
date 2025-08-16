@@ -12,7 +12,10 @@ export class SlideGeneratorService {
 REQUIREMENTS:
 - Create at least 5 slides (more if content warrants)
 - Each slide max 6 bullets, each bullet max 8 words
-${includeSpeakerNotes ? '- Include detailed speaker notes (1-3 sentences per slide)' : '- Do not include speaker notes'}
+${includeSpeakerNotes ? `- Include conversational speaker notes (2-3 sentences per slide, max 100 words)
+- Speaker notes should be written in a friendly, conversational tone as if talking to the audience
+- Include 1 fun fact, example, or analogy when possible to make the content memorable
+- Focus on practical insights and actionable takeaways the speaker can share` : '- Do not include speaker notes'}
 - Choose appropriate theme based on content tone
 - Structure: Problem/Context → Solution/Approach → Key Points → Conclusion/Next Steps
 
@@ -24,7 +27,7 @@ RESPONSE FORMAT: Valid JSON only, following this schema:
   "slides": [
     {
       "title": "Slide title",
-      "bullets": ["Bullet point 1", "Bullet point 2"]${includeSpeakerNotes ? ',\n      "speakerNotes": "Speaker notes for this slide."' : ''}
+      "bullets": ["Bullet point 1", "Bullet point 2"]${includeSpeakerNotes ? ',\n      "speakerNotes": "Conversational speaker notes with examples or analogies. Keep it friendly and engaging, like you\'re talking to a colleague."' : ''}
     }
   ]
 }`;
