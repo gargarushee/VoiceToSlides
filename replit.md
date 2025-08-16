@@ -1,22 +1,20 @@
-# Replit.md
+# SlideGen AI
 
 ## Overview
 
-Employee Engagement Pulse is a comprehensive AI-powered platform that monitors, analyzes, and improves workplace engagement through Slack integration, sentiment tracking, and advanced analytics. The system automatically processes team communications, tracks recognition patterns, monitors burnout signals, and provides managers with actionable insights and coaching recommendations. It features real-time sentiment analysis, milestone detection, wellness nudges, customizable surveys, and detailed reporting with department comparisons and trend analysis.
+SlideGen AI is a speech-to-slides application that transforms 3-minute audio recordings into professional presentation slide decks. Users can record or upload audio, and the system uses AI to transcribe the speech, generate structured slides with speaker notes, and export as HTML or PDF presentations.
 
 ## Recent Changes (August 16, 2025)
 
-✓ Complete transformation from SlideGen to Employee Engagement Pulse system
-✓ Implemented comprehensive database schema with 12+ tables for engagement tracking
-✓ Built AI-powered sentiment analysis using OpenAI GPT-4o model
-✓ Added Slack integration for real-time message processing and bot interactions
-✓ Created advanced analytics service with trend analysis and department comparisons
-✓ Implemented recognition tracking with emoji-based sentiment mapping
-✓ Built survey system with pulse checks and response tracking
-✓ Added milestone detection and notification system
-✓ Created wellness nudging system with burnout monitoring
-✓ Built comprehensive REST API with 50+ endpoints
-✓ Added weekly report generation with AI-powered insights and coaching tips
+✓ Complete transformation from Employee Engagement platform to SlideGen AI
+✓ Implemented audio recording and file upload functionality
+✓ Built OpenAI Whisper integration for speech-to-text transcription  
+✓ Added GPT-4o powered slide generation with structured JSON output
+✓ Created Reveal.js HTML presentation renderer with speaker notes
+✓ Implemented Puppeteer PDF generation from HTML presentations
+✓ Built job queue system with real-time status tracking
+✓ Added comprehensive frontend with audio recording, job tracking, and download functionality
+✓ Designed clean gradient UI with glass effects and responsive layout
 
 ## User Preferences
 
@@ -25,61 +23,56 @@ Preferred communication style: Simple, everyday language.
 ## System Architecture
 
 ### Frontend Architecture
-The client is built with React and TypeScript using Vite as the build tool. The modern dashboard UI leverages shadcn/ui components with advanced data visualization using Recharts for analytics charts and trend displays. TailwindCSS provides utility-first styling with a custom design system featuring gradients, glass effects, and smooth animations. The application uses Wouter for lightweight client-side routing and TanStack Query for real-time data fetching and caching of engagement metrics.
+React with TypeScript using Vite for fast development. Modern UI with shadcn/ui components, TailwindCSS styling with gradient themes and glass effects. Audio recording uses MediaRecorder API with real-time waveform display and duration limits. Job tracking with real-time polling and progress indicators. Wouter for lightweight routing and TanStack Query for API state management.
 
-### Backend Architecture
-The server is an Express.js application with a comprehensive service layer architecture. Core services include AnalyticsService for engagement metrics calculation, SlackService for real-time message processing and bot interactions, and dedicated services for survey management, milestone detection, and wellness monitoring. The system integrates with OpenAI's GPT-4o model for sentiment analysis, keyword extraction, toxicity detection, and AI-powered coaching recommendations.
+### Backend Architecture  
+Express.js server with service-oriented architecture. Core services include TranscriptionService (OpenAI Whisper), SlideGeneratorService (GPT-4o for structured slide generation), and RenderService (Reveal.js HTML + Puppeteer PDF). Multer handles file uploads with audio format validation and size limits. Async job processing with status tracking and file cleanup.
 
-### Data Storage & Schema
-The application uses a sophisticated PostgreSQL database with Drizzle ORM featuring 12+ specialized tables: users, sentiment_entries, recognition_entries, surveys, survey_responses, milestones, alert_configs, emoji_mappings, weekly_reports, wellness_nudges, integrations, workload_entries, company_config, and daily_aggregates. The schema supports multi-language sentiment tracking, customizable emoji mappings, complex analytics aggregation, and historical trend analysis.
+### AI Pipeline
+1. **Audio Processing**: MediaRecorder captures audio → multer upload → file validation
+2. **Transcription**: OpenAI Whisper API converts speech to text with high accuracy
+3. **Slide Generation**: GPT-4o processes transcript → structured JSON with slides, bullets, speaker notes
+4. **Rendering**: Reveal.js template engine → HTML presentation with speaker notes support  
+5. **Export**: Puppeteer headless browser → PDF generation from HTML
+6. **Delivery**: File serving with signed URLs and automatic cleanup
 
-### AI & Analytics Engine
-Advanced sentiment analysis processes Slack messages in real-time using OpenAI's API with fallback keyword-based analysis. The system tracks emotional patterns, detects toxicity, extracts keywords, and monitors burnout signals. Analytics service calculates engagement scores, generates department comparisons, identifies trends, and produces AI-powered insights with actionable coaching recommendations for managers.
+### Data Schema
+Presentation data structure with slides containing title, bullets (max 6 per slide, 8 words each), and speaker notes. Job tracking with status progression (queued → transcribing → generating → rendering → done). Theme support for multiple Reveal.js presentation styles. Format options for HTML, PDF, or both outputs.
 
-### Integration Layer
-Comprehensive Slack integration handles real-time event processing, emoji-based recognition tracking, milestone detection, survey distribution, and wellness nudge delivery. Webhook endpoints process Slack events, reactions, and user interactions. The system supports calendar integration (Google/Outlook) for workload correlation and project management tool integration (Jira/Trello) for task tracking.
-
-### API Architecture
-RESTful API with 50+ endpoints organized by functionality: analytics metrics, sentiment tracking, recognition management, survey operations, milestone monitoring, alert configuration, wellness management, and integration controls. Advanced endpoints include AI-powered message analysis, coaching tip generation, weekly report creation, and real-time dashboard data aggregation.
-
-### Validation and Type Safety
-Comprehensive Zod schemas provide runtime validation for all data types including sentiment entries, survey structures, analytics metrics, and integration configurations. TypeScript ensures compile-time safety across the full stack. The shared schema enables consistent type checking between frontend components and backend services.
+### File Management
+Temporary file storage for uploads with automatic cleanup. Public directory for generated presentations. Support for multiple audio formats (MP3, WAV, WebM, OGG). 3-minute maximum recording duration with client-side enforcement.
 
 ## External Dependencies
 
 **Frontend Libraries**
-- React 18 with TypeScript for modern component-based UI
-- Vite for fast development builds with HMR support
-- TanStack Query for real-time data synchronization and caching
+- React 18 with TypeScript and Vite for fast development
+- shadcn/ui component library with Radix UI primitives  
+- TailwindCSS for utility-first styling with custom gradients
+- MediaRecorder API for audio capture with format controls
 - Wouter for lightweight client-side routing
-- shadcn/ui component library built on Radix UI primitives
-- TailwindCSS for utility-first styling with custom gradient themes
-- Recharts for interactive analytics dashboards and trend visualization
-- Framer Motion for smooth animations and transitions
+- TanStack Query for server state management and real-time updates
 
-**Backend Services**  
-- Express.js web framework with TypeScript and service architecture
-- OpenAI API integration for sentiment analysis, toxicity detection, and AI insights using GPT-4o model
-- AnalyticsService for engagement metrics, trend analysis, and department comparisons
-- SlackService for real-time message processing, bot interactions, and webhook handling
-- Advanced sentiment analysis with keyword extraction and emotion tracking
-- Automated wellness monitoring and burnout detection algorithms
+**Backend Services**
+- Express.js web framework with TypeScript
+- OpenAI API integration for Whisper (transcription) and GPT-4o (slide generation)
+- Multer for multipart file upload handling with audio validation
+- Puppeteer for headless PDF generation from HTML presentations
+- Reveal.js for professional presentation rendering with speaker notes
 
-**Database and Analytics**
-- PostgreSQL with comprehensive schema for engagement tracking (12+ specialized tables)
-- Drizzle ORM for type-safe database operations and complex aggregations
-- Daily aggregates table for performance optimization of historical data
-- Multi-language sentiment support with customizable emoji mappings
-- Historical trend tracking with department-level analytics and comparisons
+**AI and Processing**
+- OpenAI Whisper API for high-quality speech-to-text transcription
+- GPT-4o for structured slide generation with JSON schema validation
+- Automatic slide enhancement with default slides for minimum requirements
+- Theme selection and customization for different presentation styles
 
-**Integration Platform**
-- Slack Bot API for real-time event processing and survey distribution
-- Webhook handlers for Slack events, reactions, and milestone detection
-- Calendar integration support (Google/Outlook) for workload correlation
-- Project management integration (Jira/Trello) for task tracking and burnout prevention
-- Email digest system for weekly manager reports and coaching recommendations
+**File and Storage**
+- In-memory job storage with Map-based implementation (production: database)
+- Temporary file handling with automatic cleanup after processing
+- Public file serving for generated presentations with URL signing
+- Support for multiple audio formats and comprehensive validation
 
 **Development Tools**
+- TypeScript for full-stack type safety
+- Zod schemas for runtime validation and type inference
 - ESBuild for production server bundling
-- TypeScript compiler for type checking
-- Replit-specific development plugins for enhanced debugging
+- Hot reload and development server with Vite integration

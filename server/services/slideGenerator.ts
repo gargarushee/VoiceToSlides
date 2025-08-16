@@ -1,115 +1,125 @@
-import { openai } from "./openai";
-import { PresentationData, presentationSchema } from "@shared/schema";
+import OpenAI from 'openai';
+import { PresentationData, presentationSchema } from '@shared/schema';
 
-const SYSTEM_PROMPT = `**Role & Objective**
-You are an expert presentation designer and communication coach. Your job is to take a raw transcript from a spoken prompt (about 3 minutes long) and transform it into a **structured slide deck specification**. The output must be valid JSON that can be directly rendered into a Reveal.js or PDF slide deck.
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
-## 🔹 Core Instructions
+export class SlideGeneratorService {
+  private getSystemPrompt(): string {
+    return `You are an expert presentation designer. Convert the given transcript into a professional slide deck.
 
-1. **Deck Structure**
+REQUIREMENTS:
+- Create at least 5 slides (more if content warrants)
+- Each slide max 6 bullets, each bullet max 8 words
+- Include speaker notes (1-3 sentences per slide) 
+- Choose appropriate theme based on content tone
+- Structure: Problem/Context → Solution/Approach → Key Points → Conclusion/Next Steps
 
-   * Always produce **at least 5 slides** (never fewer).
-   * Include a clear \`title\` and optional \`subtitle\` for the deck.
-   * Each slide must have:
-
-     * \`title\`: short and descriptive (≤ 7 words).
-     * \`bullets\`: a list of concise talking points.
-
-       * Max **6 bullets per slide**.
-       * Max **8 words per bullet**.
-     * \`notes\`: 1–3 sentences that explain how the speaker should present that slide.
-   * If the transcript does not provide enough material, expand intelligently by:
-
-     * Summarizing key points.
-     * Adding "Next Steps" / "Q&A" / "Summary" slides if needed.
-
-2. **Formatting & Style**
-
-   * Keep slide titles in **Title Case**.
-   * Keep bullet points in **Sentence case**.
-   * Avoid jargon unless essential.
-   * Eliminate filler words ("uh," "you know," "basically").
-   * Maintain a logical narrative: **Problem → Solution → Proof → Plan → Closing/Ask**.
-
-3. **Themes**
-
-   * Return a \`theme\` string that matches common Reveal.js themes (e.g., \`"black"\`, \`"white"\`, \`"serif"\`, \`"night"\`, \`"simple"\`, \`"solarized"\`).
-   * Default to \`"simple"\` if no theme is implied.
-
-4. **Output Requirements**
-
-   * Must return **valid JSON** (no extra text, no explanations).
-   * Follow this schema exactly:
-
-\`\`\`json
+RESPONSE FORMAT: Valid JSON only, following this schema:
 {
-  "title": "Deck Title",
-  "subtitle": "Optional subtitle",
-  "theme": "simple",
+  "title": "Main presentation title",
+  "subtitle": "Brief subtitle if needed",
+  "theme": "simple|black|white|league|beige|night|serif|solarized",
   "slides": [
     {
-      "title": "Slide Title",
-      "bullets": [
-        "First concise point",
-        "Second concise point"
-      ],
-      "notes": "Speaker notes here (1–3 sentences)."
+      "title": "Slide title",
+      "bullets": ["Bullet point 1", "Bullet point 2"],
+      "notes": "Speaker notes for this slide."
     }
   ]
-}
-\`\`\`
+}`;
+  }
 
-## 🔹 Behavior Rules
-
-* Never output fewer than 5 slides.
-* If the user's transcript is too short, synthesize content logically consistent with the topic.
-* Never exceed 6 bullets per slide or 8 words per bullet.
-* Ensure every slide has **speaker notes**.
-* Ensure JSON is **parsable** and does not include trailing commas.
-
-Return only valid JSON output. No explanations or additional text.`;
-
-export async function generateSlideDecksFromTranscript(
-  transcript: string,
-  targetSlides: number = 5,
-  preferredTheme: string = "simple"
-): Promise<PresentationData> {
-  try {
-    const userPrompt = `<<<TRANSCRIPT>>>
-${transcript}
-<<<END_TRANSCRIPT>>>
-
-Generate a slide deck with approximately ${targetSlides} slides using the ${preferredTheme} theme. Return only valid JSON following the exact schema specified.`;
-
-    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: userPrompt }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.3,
-    });
-
-    const content = response.choices[0].message.content;
-    if (!content) {
-      throw new Error("No content received from OpenAI");
+  async generateSlides(transcript: string, options: { minSlides: number; theme?: string }): Promise<PresentationData> {
+    if (!process.env.OPENAI_API_KEY) {
+      throw new Error('OpenAI API key not configured');
     }
 
-    let parsedData: any;
+    const userPrompt = `Transcript to convert to slides:
+
+"${transcript}"
+
+Requirements:
+- Minimum ${options.minSlides} slides
+${options.theme ? `- Use theme: ${options.theme}` : '- Choose appropriate theme'}
+- Focus on key insights and actionable takeaways
+- Make it presentation-ready with clear flow`;
+
     try {
-      parsedData = JSON.parse(content);
-    } catch (parseError) {
-      throw new Error(`Invalid JSON response from OpenAI: ${parseError}`);
-    }
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [
+          { role: 'system', content: this.getSystemPrompt() },
+          { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.3,
+        max_tokens: 2000,
+      });
 
-    // Validate the generated data against our schema
-    const validatedData = presentationSchema.parse(parsedData);
-    
-    return validatedData;
-  } catch (error) {
-    console.error("Error generating slide deck:", error);
-    throw new Error(`Failed to generate slide deck: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      const content = response.choices[0]?.message?.content;
+      if (!content) {
+        throw new Error('No response from AI');
+      }
+
+      // Parse and validate JSON response
+      let presentationData: any;
+      try {
+        presentationData = JSON.parse(content);
+      } catch (parseError) {
+        // Try to extract JSON from response if wrapped in other text
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          presentationData = JSON.parse(jsonMatch[0]);
+        } else {
+          throw new Error('Invalid JSON response from AI');
+        }
+      }
+
+      // Validate against schema
+      const validatedData = presentationSchema.parse(presentationData);
+
+      // Ensure minimum slides requirement
+      if (validatedData.slides.length < options.minSlides) {
+        this.addDefaultSlides(validatedData, options.minSlides);
+      }
+
+      // Apply theme override if specified
+      if (options.theme) {
+        validatedData.theme = options.theme as any;
+      }
+
+      return validatedData;
+    } catch (error) {
+      console.error('Slide generation error:', error);
+      throw new Error('Failed to generate slides');
+    }
+  }
+
+  private addDefaultSlides(presentation: PresentationData, minSlides: number): void {
+    const currentCount = presentation.slides.length;
+    const needed = minSlides - currentCount;
+
+    const defaultSlides = [
+      {
+        title: "Key Takeaways",
+        bullets: ["Main insights from discussion", "Critical action items", "Important considerations"],
+        notes: "Summarize the most important points from the presentation."
+      },
+      {
+        title: "Next Steps",
+        bullets: ["Immediate actions required", "Timeline for deliverables", "Responsible parties"],
+        notes: "Clearly outline what needs to happen after this presentation."
+      },
+      {
+        title: "Questions & Discussion", 
+        bullets: ["Open floor for questions", "Clarifications needed", "Additional input welcome"],
+        notes: "Encourage audience participation and address any concerns."
+      }
+    ];
+
+    for (let i = 0; i < needed && i < defaultSlides.length; i++) {
+      presentation.slides.push(defaultSlides[i]);
+    }
   }
 }
