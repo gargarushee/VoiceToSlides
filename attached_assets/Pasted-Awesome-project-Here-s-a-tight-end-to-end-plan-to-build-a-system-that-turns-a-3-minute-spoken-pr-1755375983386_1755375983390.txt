@@ -1,0 +1,224 @@
+Awesome project. Here’s a tight, end-to-end plan to build a system that turns a \~3-minute spoken prompt into a polished slide deck (HTML presentation or PDF), with speaker notes.
+
+# 1) Product flow (happy path)
+
+1. User lands on web app → clicks **Record** (or **Upload audio**).
+2. Audio (≤3 min) is sent to backend → **ASR** (speech-to-text).
+3. Transcript goes to **LLM** → returns a **structured deck spec** (titles, bullets, notes, theme cues, image prompts).
+4. Renderer converts deck spec → **Reveal.js HTML** (or your preferred framework) with **speaker notes**.
+5. Headless browser exports HTML → **PDF**.
+6. User downloads **HTML** or **PDF** (≥5 slides guaranteed).
+
+# 2) Architecture at a glance
+
+* **Frontend (web)**
+
+  * React/Next.js (or plain Vite + React).
+  * Mic capture via MediaRecorder API, file upload, progress UI.
+  * Options: theme selector, # of slides (min 5), export format (HTML/PDF).
+* **Backend**
+
+  * FastAPI/Node (Express/Nest) for APIs.
+  * ASR: OpenAI Whisper (local or API) or cloud speech service.
+  * LLM: GPT-class or local (e.g., Llama 3.x) to write slides + notes.
+  * Renderer: server-side HTML generator (Reveal.js/Marp/Remark).
+  * Exporter: Puppeteer/Playwright (headless Chromium) → PDF.
+  * Storage: transient object store (S3/GCS/local) + short-lived URLs.
+  * Queue (optional): BullMQ/Celery if you anticipate bursts.
+
+# 3) Minimal data contract
+
+**POST /jobs**
+
+* body: `{ audioFile, options: { format: "html" | "pdf" | "both", minSlides: 5, theme: "serif|night|..." } }`
+* returns: `{ jobId }`
+
+**GET /jobs/\:id**
+
+* returns: `{ status: "queued|processing|done|error", results: { htmlUrl?, pdfUrl? }, metrics }`
+
+**Deck Spec (LLM output → renderer input)**
+
+```json
+{
+  "title": "Acme Launch Strategy 2025",
+  "subtitle": "3-minute pitch to stakeholders",
+  "theme": "clean",
+  "slides": [
+    {
+      "title": "Problem",
+      "bullets": ["X market pain", "Why now", "Current solutions fall short"],
+      "notes": "Open with a brief story; quantify pain with a stat."
+    },
+    {
+      "title": "Solution",
+      "bullets": ["Acme does A/B/C", "Key differentiator", "Demo teaser"],
+      "notes": "Emphasize differentiation in 1 sentence."
+    }
+    // …at least 5 total
+  ]
+}
+```
+
+# 4) Pipeline steps (what to build, in order)
+
+## A) Frontend
+
+* **Audio capture/upload**
+
+  * Use `MediaRecorder` with 16 kHz mono (or let backend resample).
+  * Show waveform & duration cap (180s).
+* **Job submission**
+
+  * Multipart POST to `/jobs`.
+  * Poll `/jobs/:id` or use SSE/WebSocket for status.
+* **Viewer & download**
+
+  * If HTML: embed Reveal.js deck in an iframe with **‘S’ key for notes**.
+  * If PDF: provide download button.
+
+## B) Backend services
+
+1. **Ingest**
+
+   * Validate file (MIME, max size/duration), store temp.
+   * Normalize audio (ffmpeg: mono, 16k).
+2. **ASR (Speech-to-Text)**
+
+   * Whisper large-v3 (local GPU) or API.
+   * Return transcript + timestamps.
+   * (Optional) Cleaners: filler-word removal, punctuation, sentence segmentation.
+3. **LLM “slide writer”**
+
+   * Prompt template (deterministic-ish, e.g., temperature 0.3):
+
+     * Provide transcript.
+     * Ask for: ≥5 slides, concise bullets (max 6 per slide, 8 words each), speaker notes (1–3 sentences).
+     * Require **valid JSON** following Deck Spec; reject if fewer than 5 slides.
+   * Post-process: JSON validation, enforce rules (truncate long bullets, add slides if <5).
+4. **Renderer**
+
+   * Choose one:
+
+     * **Reveal.js** (fast, popular): generate HTML with `data-markdown` or fully baked sections.
+     * **Marp** (Markdown → HTML/PDF) if you prefer a Markdown-first flow.
+   * Add a base theme + optional branding (logo in header/footer).
+   * Insert **speaker notes** using Reveal.js `<aside class="notes">…</aside>`.
+5. **Export to PDF**
+
+   * Puppeteer/Playwright opens the HTML deck → `page.pdf({ printBackground: true })`.
+   * Default A4/Letter with margins; render notes pages if you want a **notes variant** (one PDF with slides, one with notes).
+6. **Packaging & delivery**
+
+   * Upload outputs to object store.
+   * Sign URLs, return in `/jobs/:id`.
+
+## C) Reliability & polish
+
+* **Guardrails**
+
+  * If LLM returns <5 slides → auto-append “Q\&A” / “Next steps” slides.
+  * Enforce “6×6 rule” (≤6 bullets/slide, ≤6 words/bullet) where possible.
+  * Acronym expansion pass.
+* **Quality boosts**
+
+  * Add an **outline step** first (LLM pass #1), then **slides** (pass #2) for coherence.
+  * Style heuristics (title case for titles, sentence case for bullets).
+  * Optional **image hints**: generate 1 tasteful image per section (toggleable).
+* **Performance**
+
+  * Stream ASR partials for responsive progress.
+  * Cache: deduplicate by transcript hash for retries.
+
+# 5) Tech choices (drop-in, proven)
+
+* **ASR**: OpenAI Whisper (local via `faster-whisper`) or Azure/Google Speech.
+* **LLM**: GPT-4o / GPT-4.1 for best structure; or open models (Llama 3.1 70B via Groq/Fireworks) with JSON mode.
+* **Renderer**: Reveal.js (themes: black, white, league, beige, night, serif, simple, solarized).
+* **Export**: Playwright over Puppeteer (great reliability in CI).
+* **Backend**: FastAPI (Python) or NestJS (TypeScript).
+* **Infra**: Docker, a tiny GPU instance if you run Whisper locally; object storage (S3); queue (Redis + BullMQ/Celery).
+
+# 6) Prompts you can reuse
+
+**Outline pass**
+“From the transcript below, create a 1-page outline for a slide deck. Sections: Problem, Audience, Solution, Proof, Plan, Ask. Keep it crisp. Return JSON with keys `sections: [{title, bullets[]}]`.”
+
+**Slide pass**
+“Convert this outline into a deck spec. At least 5 slides. Each slide: `title`, `bullets` (max 6 bullets, ≤8 words each), `notes` (1–3 sentences). Add a `theme` string. Return **only** valid JSON matching the schema: … (paste Deck Spec).”
+
+# 7) Sample renderer skeleton (Reveal.js, server-side)
+
+```html
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>{{title}}</title>
+  <link rel="stylesheet" href="https://unpkg.com/reveal.js/dist/reveal.css">
+  <link rel="stylesheet" href="https://unpkg.com/reveal.js/dist/theme/{{theme}}.css">
+  <style>.brand{position:fixed;right:24px;bottom:16px;opacity:.6;font-size:12px}</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+  <section>
+    <h2>{{title}}</h2>
+    <p>{{subtitle}}</p>
+    <aside class="notes">Open strong. Set context in 20s.</aside>
+  </section>
+  {% for s in slides %}
+  <section>
+    <h3>{{s.title}}</h3>
+    <ul>
+      {% for b in s.bullets %}<li>{{b}}</li>{% endfor %}
+    </ul>
+    <aside class="notes">{{s.notes}}</aside>
+  </section>
+  {% endfor %}
+</div></div>
+<script src="https://unpkg.com/reveal.js/dist/reveal.js"></script>
+<script>Reveal.initialize({hash:true, slideNumber:true, showNotes:true});</script>
+<div class="brand">Generated by YourApp</div>
+</body>
+</html>
+```
+
+# 8) Backend endpoints (FastAPI sketch)
+
+```python
+# ASR + LLM + render (pseudo, keep modules separate)
+@app.post("/jobs")
+def create_job(file: UploadFile, options: Options):
+    path = save_temp(file)
+    norm = ffmpeg_normalize(path)
+    transcript = asr_transcribe(norm)              # Whisper/API
+    deck_spec = llm_to_deck_spec(transcript, options.minSlides, options.theme)
+    html = render_reveal(deck_spec)                # Jinja2 template
+    html_url = store_and_link(html)
+    pdf_url  = render_pdf_with_playwright(html) if options.format in ["pdf", "both"] else None
+    return {"status": "done", "results": {"htmlUrl": html_url, "pdfUrl": pdf_url}}
+```
+
+# 9) Testing & evaluation
+
+* **Golden set**: 10 sample 3-min audios (product pitch, research summary, lesson plan, etc.).
+* **Checks**: valid JSON, ≥5 slides, notes present, readability score (FKGL), bullet length, theme applied.
+* **Human review rubric**: structure, brevity, visual cleanliness, presenter readiness (notes quality).
+
+# 10) Security & ops
+
+* Max file size/duration; scan uploads; auth+rate limiting.
+* Delete temp files after N hours.
+* Observability: request IDs, timing per stage, error tagging (ASR/LLM/Render).
+
+# 11) Stretch features (later)
+
+* Image generation per slide (toggle).
+* Brand kits (logo, colors, font).
+* Multi-language ASR + translation to English slides.
+* “One-click rehearse” mode (notes on presenter view, timer).
+* Version history + editable slides before export.
+
+---
+
+If you’d like, I can spin up a minimal working prototype plan (exact libraries, folder structure, and copy-paste prompts), or tailor this for your preferred stack (Python or TypeScript).
