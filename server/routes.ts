@@ -73,7 +73,7 @@ router.post('/api/jobs', upload.single('audio'), async (req, res) => {
     fs.copyFileSync(req.file.path, properFilePath);
 
     // Start processing asynchronously
-    processAudioJob(job.id, properFilePath, options).catch(error => {
+    processAudioJob(job.id, properFilePath, req.file.path, options).catch(error => {
       console.error('Job processing error:', error);
       storage.updateJob(job.id, { 
         status: 'error', 
@@ -158,18 +158,15 @@ router.get('/api/health', (req, res) => {
 async function processAudioJob(
   jobId: string, 
   audioFilePath: string, 
+  originalFilePath: string,
   options: { format: string; minSlides: number; theme: string }
 ) {
   try {
     // Update status to transcribing
     await storage.updateJob(jobId, { status: 'transcribing' });
 
-    // Preprocess audio (normalize)
-    const processedAudioPath = audioFilePath + '.processed';
-    await transcriptionService.preprocessAudio(audioFilePath, processedAudioPath);
-
-    // Transcribe audio
-    const transcript = await transcriptionService.transcribeAudio(processedAudioPath);
+    // Skip preprocessing and transcribe directly
+    const transcript = await transcriptionService.transcribeAudio(audioFilePath);
     await storage.updateJob(jobId, { transcript });
 
     // Update status to generating slides
@@ -204,7 +201,7 @@ async function processAudioJob(
     });
 
     // Cleanup uploaded files
-    cleanupFiles([audioFilePath, processedAudioPath]);
+    cleanupFiles([audioFilePath, originalFilePath]);
 
   } catch (error) {
     console.error('Job processing failed:', error);
