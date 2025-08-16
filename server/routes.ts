@@ -51,8 +51,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error generating slides:", error);
-      res.status(500).json({ 
-        message: error instanceof Error ? error.message : "Failed to generate slides" 
+      
+      // Provide helpful error messages for common issues
+      let errorMessage = "Failed to generate slides";
+      let statusCode = 500;
+      
+      if (error instanceof Error) {
+        if (error.message.includes('quota') || error.message.includes('429')) {
+          errorMessage = "OpenAI API quota exceeded. Please add billing to your OpenAI account at https://platform.openai.com/settings/organization/billing";
+          statusCode = 402; // Payment Required
+        } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+          errorMessage = "Invalid OpenAI API key. Please check your API key configuration.";
+          statusCode = 401;
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      res.status(statusCode).json({ 
+        message: errorMessage,
+        type: error instanceof Error && error.message.includes('quota') ? 'quota_exceeded' : 'generation_error'
       });
     }
   });

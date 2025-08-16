@@ -92,9 +92,21 @@ export default function InputSection({
         });
       }
     } catch (error) {
+      let errorTitle = "Generation failed";
+      let errorDescription = "Failed to generate presentation";
+      
+      if (error instanceof Error) {
+        if (error.message.includes('quota') || error.message.includes('billing')) {
+          errorTitle = "OpenAI Billing Required";
+          errorDescription = "Please add billing to your OpenAI account to use the slide generation feature.";
+        } else {
+          errorDescription = error.message;
+        }
+      }
+      
       toast({
-        title: "Generation failed",
-        description: error instanceof Error ? error.message : "Failed to generate presentation",
+        title: errorTitle,
+        description: errorDescription,
         variant: "destructive"
       });
     } finally {
